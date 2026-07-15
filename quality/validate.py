@@ -69,15 +69,18 @@ def check_fk(
 
 
 def check_consistency_meta_vs_indicador(ind: pd.DataFrame, meta: pd.DataFrame) -> dict:
-    # anos do indicador devem existir em meta município
-    anos_ind = set(ind["ano"].dropna().unique())
-    anos_meta = set(meta["ano"].dropna().unique())
-    only_ind = sorted(anos_ind - anos_meta)
+    # A fonte oficial começa as metas em 2024; 2023 é a linha de base.
+    ind_keys = set(
+        map(tuple, ind.loc[ind["ano"] >= 2024, ["ano", "id_municipio"]].dropna().values)
+    )
+    meta_keys = set(map(tuple, meta[["ano", "id_municipio"]].dropna().values))
+    missing = sorted(ind_keys - meta_keys)
     return {
         "check": "consistencia_entre_tabelas",
-        "detail": "anos em indicador sem meta_municipio",
-        "anos_sem_meta": [int(a) for a in only_ind],
-        "ok": len(only_ind) == 0,
+        "detail": "pares ano>=2024/municipio em indicador sem meta oficial",
+        "pares_sem_meta": [f"{int(a)}:{m}" for a, m in missing[:20]],
+        "total_sem_meta": len(missing),
+        "ok": len(missing) == 0,
     }
 
 
@@ -102,7 +105,11 @@ def run() -> dict:
         check_fk(ind, mun, "id_municipio", "id_municipio", "indicador→municipio"),
         check_fk(alunos, mun, "id_municipio", "id_municipio", "alunos→municipio"),
         check_consistency_meta_vs_indicador(ind, meta_mun),
-        check_nulls(integrado, ["meta_pct"], "indicador_meta_integrado"),
+        check_nulls(
+            integrado[integrado["ano"] >= 2024],
+            ["meta_pct"],
+            "indicador_meta_integrado (anos com meta)",
+        ),
     ]
 
     report = {

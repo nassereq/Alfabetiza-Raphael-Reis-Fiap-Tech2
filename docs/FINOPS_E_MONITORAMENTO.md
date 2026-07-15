@@ -1,54 +1,72 @@
 # FinOps e monitoramento
 
-## Práticas FinOps adotadas
+## FinOps: Informar, Otimizar e Operar
 
-1. **Parquet + particionamento** (`dt=`, e em cloud por `ano`/`sigla_uf`) — menos scan e storage vs CSV.  
-2. **Compute sob demanda** — Glue jobs / Databricks serverless só quando a pipeline roda; nada 24×7.  
-3. **Amostras locais** — desenvolvimento e CI sem custo de cloud (`data/sample`).  
-4. **Bronze append / Silver-Gold overwrite seletivo** — evita reprocessar histórico sem necessidade.  
-5. **Qualidade cedo** (`quality/validate.py`) — falha barata antes de popular Gold/BI.  
-6. **Kafka opcional** — demo com file-sink; broker só quando necessário.
+### Informar
 
-## Estimativa de custo (ordem de grandeza — demo acadêmica)
+- cada dry-run registra projeto, operação, bytes estimados e horário;
+- execuções aplicadas registram Job IDs e estados sem armazenar credenciais;
+- relatórios locais registram duração, volume e resultado da qualidade;
+- o custo deve ser atribuído pelos labels de projeto e camada no BigQuery.
 
-### GCP (origem real usada neste projeto)
+### Otimizar
 
-| Item | Uso estimado | Custo aproximado |
-|------|--------------|------------------|
-| BigQuery (consulta Base dos Dados) | ~0,7 MB processados / job de evidência; free tier 1 TB/mês | **US$ 0** na prática de estudo |
-| Billing project | `alfabetiza-fiap-t-challenge-2` | Só cobrança se estourar free tier |
-| Export CSV local | Sem GCS persistente na demo | US$ 0 |
+- Parquet reduz armazenamento e leitura no ambiente local;
+- partições por execução/ano evitam varreduras desnecessárias;
+- clustering por município e UF aproxima os dados dos filtros mais frequentes;
+- filtros de `serie=2` e rede pública são aplicados já na origem;
+- a amostra determinística de alunos limita custo e memória somente no local;
+- BigQuery serverless evita cluster provisionado e ocioso.
 
-Evidência medida em 2026-07-14: job `d3ee0480-757f-4ab4-be1f-2f1edfe66c8a` — **743.845 bytes** processados (~10 MB billed mínimo), latência ~1,9 s. Ver `reports/cloud_evidence/`.
+### Operar
 
-### AWS (caminho de deploy alinhado à aula Glue)
+- `maximum_bytes_billed` impõe teto por job;
+- o modo padrão é dry-run e a materialização exige `--apply` explícito;
+- o gate de qualidade interrompe a publicação antes de produzir uma Gold ruim;
+- monitoramento acompanha falhas, latência, volume e qualidade;
+- budgets e alertas GCP são recomendados antes de uma rotina agendada.
 
-| Item | Uso mensal estimado (demo acadêmica) | Custo aproximado |
-|------|--------------------------------------|------------------|
-| S3 SOR/SOT/SPEC (< 5 GB) | Storage + requests baixos | US$ 0,50 – 2 |
-| Glue (3 jobs × 10 min × 20 dias, 2 DPU) | ~20 DPU-hours | US$ 5 – 15 |
-| CloudWatch logs/métricas | Básico | US$ 0 – 2 |
-| MSK / Kafka | Preferir local Docker na demo | US$ 0 (local) |
-| **Total demo AWS** | | **~US$ 5 – 20 / mês** |
+## Riscos de custo e mitigação
 
-Em Databricks Free Edition o compute de estudo pode ser **US$ 0** (com limites da free edition).
+| Risco | Mitigação adotada |
+|---|---|
+| consulta sem filtro | filtros na origem, particionamento e clustering |
+| leitura integral acidental | dry-run e `maximum_bytes_billed` |
+| over-provisioning | BigQuery serverless e processamento local sob demanda |
+| egress entre provedores/regiões | processamento próximo à Base dos Dados no BigQuery e mesma localização dos datasets |
+| microdados volumosos | amostra determinística local; acesso completo somente no desenho cloud autorizado |
+| reprocessamento desnecessário | Bronze particionada e evidências por execução |
 
-**Decisão FinOps:** desenvolver e validar no local + BigQuery (quase zero custo); só provisionar Glue/S3 quando for demonstrar o deploy AWS da disciplina.
+## Estimativa e proteção de custo
 
-## Monitoramento implementado
+O modo padrão de `deploy_bigquery_medallion` não cria recursos. Ele faz dry-run
+das sete leituras públicas e registra a estimativa. O deploy exige `--apply`.
+Use também um limite compatível com seu projeto:
 
-| Sinal | Onde |
-|-------|------|
-| Falhas de ingestão | logs dos scripts + exit code ≠ 0 |
-| Volume processado | `logs/*_report.json` (`rows` por entidade) |
-| Latência end-to-end | `logs/pipeline_summary.json` → `latency_seconds` |
-| Qualidade | `logs/quality_report.json` → `passed` |
-| Streaming | `logs/streaming_producer_report.json` |
+```powershell
+python -m pipelines.cloud.deploy_bigquery_medallion `
+  --project-id seu-projeto `
+  --max-bytes-billed 5000000000 `
+  --apply
+```
 
-Script auxiliar: `python -m pipelines.monitor_health`.
+A consulta agregada de evidência já registrada processou menos de 1 MB. O
+dry-run completo mais recente avaliou 21 operações e estimou 271.787.772 bytes.
+O maior componente potencial é a tabela `alunos`; a estimativa deve ser revisada
+novamente se o projeto, o SQL ou o prefixo forem alterados.
 
-## Alertas (evolução natural)
+## Observabilidade
 
-- CloudWatch Alarm se Glue job `FAILED`  
-- Alerta se `quality.passed == false`  
-- Alerta se volume Bronze cair > 50% vs execução anterior (dados faltando)
+| Sinal | Evidência |
+|---|---|
+| falhas | exit code e estado dos jobs |
+| latência | `logs/pipeline_summary.json` |
+| volume | relatórios Bronze/Silver e contagem de linhas |
+| qualidade | `logs/quality_report.json` |
+| streaming | relatório do producer/consumer, volume e latência |
+| cloud | `reports/cloud_evidence/bigquery_medallion_*.json` |
+
+Alertas recomendados para produção: falha de job, reprovação de qualidade,
+queda de volume superior ao limite acordado, aumento de latência, consumer lag
+no Kafka e budget GCP próximo do teto. Consumer lag é uma recomendação
+operacional para Kafka real; o file-sink local não simula essa métrica.

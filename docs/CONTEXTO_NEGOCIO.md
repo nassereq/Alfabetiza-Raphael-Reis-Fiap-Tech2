@@ -4,7 +4,7 @@
 
 A alfabetização na infância é pilar do desenvolvimento educacional e social. O **Compromisso Nacional Criança Alfabetizada** articula União, estados, DF e municípios para que **todas as crianças estejam alfabetizadas até o final do 2º ano** do ensino fundamental.
 
-A **Pesquisa Alfabetiza Brasil (2023)**, do INEP, definiu o ponto de corte de **743 pontos** na escala de proficiência do Saeb — nível a partir do qual a criança é considerada alfabetizada. Com base nisso foi criado o **Indicador Criança Alfabetizada** (percentual de estudantes que atingem esse patamar). A **meta nacional é 100% até 2030**.
+A **Pesquisa Alfabetiza Brasil (2023)**, do INEP, definiu o ponto de corte de **743 pontos** na escala de proficiência do Saeb — nível a partir do qual a criança é considerada alfabetizada. Com base nisso foi criado o **Indicador Criança Alfabetizada**. O compromisso público busca universalizar a alfabetização; para comparações anuais, esta solução usa sem alteração as metas operacionais publicadas nas tabelas oficiais da Base dos Dados.
 
 Compreender o que move a alfabetização exige integrar:
 

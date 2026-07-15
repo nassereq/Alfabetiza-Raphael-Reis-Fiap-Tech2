@@ -44,6 +44,8 @@ def run() -> dict:
         "nome_municipio",
         "pct_alfabetizados",
         "meta_pct",
+        "nivel_meta",
+        "fonte_meta",
         "gap_meta_pct",
         "atingiu_meta",
         "n_avaliados",

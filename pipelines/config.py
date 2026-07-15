@@ -1,4 +1,4 @@
-"""Configuração local da pipeline medalhão (Alfabetiza-Cursor)."""
+"""Configuração local da pipeline medalhão Alfabetiza Tech 2."""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]

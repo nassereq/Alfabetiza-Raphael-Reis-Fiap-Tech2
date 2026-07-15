@@ -28,7 +28,9 @@ def _latest_bronze(entidade: str) -> Path:
     base = BRONZE / entidade
     if not base.exists():
         raise FileNotFoundError(f"Bronze inexistente: {base}. Rode load_bronze.py")
-    parts = sorted(base.glob("dt=*/part-*.parquet"))
+    # Compatível com o layout antigo (dt/part) e o novo append-only
+    # (dt/run_id/part). O nome ISO do run_id mantém ordenação cronológica.
+    parts = sorted(base.glob("dt=*/**/part-*.parquet"))
     if not parts:
         raise FileNotFoundError(f"Sem parquet em {base}")
     return parts[-1]
@@ -94,6 +96,10 @@ def transform_meta_municipio(df: pd.DataFrame) -> pd.DataFrame:
     out["id_uf"] = out["id_uf"].astype(str).str.zfill(2)
     out = out.dropna(subset=["ano", "id_municipio", "meta_pct"])
     out = out.drop_duplicates(["ano", "id_municipio"])
+    if "nivel_meta" not in out.columns:
+        out["nivel_meta"] = "amostra_offline"
+    if "fonte_meta" not in out.columns:
+        out["fonte_meta"] = "dados sintéticos de demonstração"
     out["_data_processamento"] = datetime.now(timezone.utc).isoformat()
     return out
 
@@ -115,7 +121,8 @@ def transform_indicador(df: pd.DataFrame) -> pd.DataFrame:
 
 def transform_alunos(df: pd.DataFrame) -> pd.DataFrame:
     out = df.drop(columns=[c for c in df.columns if c.startswith("_")], errors="ignore")
-    out = _to_numeric(out, ["id_aluno", "ano", "proficiencia_saeb", "alfabetizado"])
+    out = _to_numeric(out, ["ano", "proficiencia_saeb", "alfabetizado", "peso_aluno"])
+    out["id_aluno"] = out["id_aluno"].astype(str).str.strip()
     out["id_municipio"] = out["id_municipio"].astype(str)
     out["id_uf"] = out["id_uf"].astype(str).str.zfill(2)
     out = out.dropna(subset=["id_aluno", "ano", "id_municipio"])
@@ -183,7 +190,7 @@ def run() -> dict:
     mun = pd.read_parquet(SILVER / "municipio.parquet")
     integrado = (
         ind.merge(
-            meta[["ano", "id_municipio", "meta_pct"]],
+            meta[["ano", "id_municipio", "meta_pct", "nivel_meta", "fonte_meta"]],
             on=["ano", "id_municipio"],
             how="left",
             suffixes=("", "_meta"),
@@ -200,8 +207,10 @@ def run() -> dict:
             integrado["nome_municipio_dim"]
         )
         integrado = integrado.drop(columns=["nome_municipio_dim"])
+    integrado["meta_disponivel"] = integrado["meta_pct"].notna()
     integrado["gap_meta_pct"] = integrado["pct_alfabetizados"] - integrado["meta_pct"]
-    integrado["atingiu_meta"] = integrado["gap_meta_pct"] >= 0
+    integrado["atingiu_meta"] = (integrado["gap_meta_pct"] >= 0).astype("boolean")
+    integrado.loc[~integrado["meta_disponivel"], "atingiu_meta"] = pd.NA
     integrado["_data_processamento"] = datetime.now(timezone.utc).isoformat()
     path_int = write_silver(integrado, "indicador_meta_integrado")
     resultados["indicador_meta_integrado"] = {"rows": len(integrado), "path": str(path_int)}

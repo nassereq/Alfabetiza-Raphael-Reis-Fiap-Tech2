@@ -79,7 +79,7 @@ def build_kpis() -> dict:
     kpis: dict = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "ponto_corte_saeb": 743,
-        "meta_nacional_2030": 100.0,
+        "aspiracao_universalizacao_2030_pct": 100.0,
     }
 
     if br is not None and not br.empty:

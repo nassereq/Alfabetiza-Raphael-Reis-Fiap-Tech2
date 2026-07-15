@@ -1,5 +1,5 @@
 {
-  "ts": "2026-07-14T19:15:29.636972+00:00",
+  "ts": "2026-07-15T01:13:24.315274+00:00",
   "passed": true,
   "checks": [
     {
@@ -96,13 +96,14 @@
     },
     {
       "check": "consistencia_entre_tabelas",
-      "detail": "anos em indicador sem meta_municipio",
-      "anos_sem_meta": [],
+      "detail": "pares ano>=2024/municipio em indicador sem meta oficial",
+      "pares_sem_meta": [],
+      "total_sem_meta": 0,
       "ok": true
     },
     {
       "check": "valores_ausentes",
-      "table": "indicador_meta_integrado",
+      "table": "indicador_meta_integrado (anos com meta)",
       "nulls": {
         "meta_pct": 0
       },

@@ -1,9 +1,9 @@
-# Roteiro por estágios — Tech Challenge Fase 2 (Alfabetiza-Cursor)
+# Roteiro por estágios — Tech Challenge Fase 2 (Alfabetiza Tech 2)
 
 Documento mestre para **entender**, **replicar** e **terminar** o projeto.  
 Organize o trabalho em estágios. Não pule a ordem na primeira vez.
 
-**Projeto:** `FIAP/Alfabetiza-Cursor`  
+**Projeto:** `FIAP/Alfabetiza-Raphael-Reis-Fiap-Tech2`
 **Enunciado:** `[IAST] - Tech Challenge - Fase 2.pdf`  
 **Fonte de dados:** [Avaliação da Alfabetização — Base dos Dados](https://basedosdados.org/dataset/073a39d4-89cf-4068-b1e8-34ed0d9c0b72)
 
@@ -20,8 +20,8 @@ Organize o trabalho em estágios. Não pule a ordem na primeira vez.
 | 5 | Material didático e roteiro de vídeo | Feito |
 | 6 | Git com branches / merges estilo PR | Feito (local) |
 | 7 | Trocar amostras pela Base dos Dados real | **Feito** (municipio/uf + pipeline `--fonte raw`) |
-| 8 | Evidência de cloud (AWS/GCP/Azure) | **Feito** (GCP BigQuery + job_id) |
-| 9 | Publicar GitHub com PRs reais | **Feito** (https://github.com/nassereq/Alfabetiza-Cursor) |
+| 8 | Implementação cloud (GCP) | **Código pronto; deploy e evidência final pendentes** |
+| 9 | Publicar GitHub com PRs reais | **Pendente no novo repositório** |
 | 10 | Vídeo executivo + entrega no AVA | **A fazer** |
 
 - **Estágios 1–6:** como o projeto foi criado (para replicar no futuro).  
@@ -59,12 +59,12 @@ Saber *o que* entregar e *por que* os dados existem, antes de escrever código.
 Ter uma pasta Git com camadas e pastas alinhadas ao enunciado e às aulas POSTECH.
 
 ### O que fazer
-1. Criar pasta `Alfabetiza-Cursor` (ex.: dentro de `FIAP/`).
+1. Criar a pasta do projeto (ex.: dentro de `FIAP/`).
 2. `git init` e branch `main`.
 3. Criar a estrutura:
 
 ```text
-Alfabetiza-Cursor/
+Alfabetiza-Raphael-Reis-Fiap-Tech2/
   README.md
   requirements.txt
   .gitignore
@@ -83,7 +83,7 @@ Alfabetiza-Cursor/
   logs/
 ```
 
-4. Ligar o workspace do Cursor a essa pasta.
+4. Abrir essa pasta no editor de código de sua preferência.
 
 ### Entregáveis
 - [ ] Repo local com pastas e `.gitignore`
@@ -111,7 +111,7 @@ Ter uma pipeline que **roda no PC**, gera camadas e produtos Gold do enunciado.
 
 ### Comandos (replicação)
 ```powershell
-cd "…\FIAP\Alfabetiza-Cursor"
+cd "…\FIAP\Alfabetiza-Raphael-Reis-Fiap-Tech2"
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
@@ -276,8 +276,9 @@ Histórico Git **visível na internet**, com Pull Requests.
 - [x] Pelo menos 1–2 PRs mergeados com descrição
 - [x] Commits mostram evolução (bronze → silver → gold → docs)
 
-Repo: https://github.com/nassereq/Alfabetiza-Cursor  
-PR mergeado: https://github.com/nassereq/Alfabetiza-Cursor/pull/1
+Repo: inserir a URL do novo repositório de Raphael Reis
+
+PR: abrir a branch desta adequação contra `main`
 
 ---
 
@@ -306,7 +307,7 @@ Faça nesta sequência (com calma):
 
 1. ~~**Estágio 7** — Project ID Google + extrair `municipio`/`uf`~~ **feito**
 2. ~~Mapear colunas / adaptar Bronze/Silver~~ **feito** (`--fonte raw`)
-3. ~~**Estágio 9** — publicar GitHub~~ **feito** (https://github.com/nassereq/Alfabetiza-Cursor)
+3. **Estágio 9** — publicar o novo repositório e integrar por Pull Request
 4. ~~**Estágio 8** — evidência mínima de cloud~~ **feito** (GCP BigQuery)
 5. **Estágio 10** — vídeo + AVA
 6. Opcional: extrair tabela `alunos` (com `limit=`) e enriquecer nomes IBGE
@@ -319,7 +320,7 @@ Opcional (só se sobrar tempo): enriquecimento IBGE/Censo/CadÚnico (PDF marca c
 
 ```powershell
 # Ambiente
-cd "C:\Users\capis\OneDrive\Área de Trabalho\FIAP\Alfabetiza-Cursor"
+cd "C:\Users\capis\OneDrive\Área de Trabalho\FIAP\Alfabetiza-Raphael-Reis-Fiap-Tech2"
 .\.venv\Scripts\activate
 
 # Pipeline local (amostras)

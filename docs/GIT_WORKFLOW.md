@@ -12,18 +12,31 @@ Este repositório usa branches por funcionalidade e integração via merge/PR na
 | `feat/gold-analytics` | Camada Gold + previews |
 | `feat/docs-entrega` | README, arquitetura, FinOps, roteiro do vídeo |
 
-## Abrir PR no GitHub (quando o remote existir)
+## Publicar no GitHub do aluno
+
+Crie primeiro um repositório público vazio, sem README, licença ou `.gitignore`.
+Depois configure a URL informada pelo aluno:
 
 ```bash
-gh repo create fiap-alfabetiza-fase2 --public --source=. --remote=origin --push
-git checkout -b feat/exemplo
-# ... alterações ...
-git push -u origin HEAD
-gh pr create --title "feat: descrição" --body "## Summary
-- ...
+git remote add origin https://github.com/USUARIO/REPOSITORIO.git
+
+# A base precisa existir no remoto antes da abertura do PR.
+git push -u origin main
+git push -u origin feat/conformidade-tech-challenge-2
+
+gh pr create --base main --head feat/conformidade-tech-challenge-2 \
+  --title "feat: concluir Tech Challenge Fase 2" --body "## Resumo
+- pipeline híbrida Bronze, Silver e Gold
+- qualidade, FinOps e documentação técnica
+- apresentação e roteiro executivo
+
 ## Test plan
-- [ ] python -m pipelines.run_pipeline --with-streaming
-- [ ] python -m pipelines.monitor_health"
+- [x] python -m pipelines.run_pipeline --fonte sample --with-streaming
+- [x] python -m pipelines.monitor_health"
 ```
 
-Merges locais `--no-ff` preservam o histórico de integração semelhante a PRs.
+Não use `--force` e não faça push no remote anterior. Após confirmar o novo
+`origin`, o remote anterior pode ser removido para evitar publicação acidental.
+A `main` deve ser configurada como branch padrão no GitHub antes da abertura do
+PR. O merge deve acontecer pelo Pull Request público, preservando a evidência
+exigida pelo desafio.

@@ -2,112 +2,121 @@
 
 ## Visão geral
 
-Pipeline **híbrida** (batch + streaming) em **arquitetura medalhão**, alinhada aos materiais da POSTECH Fase 2 e ao enunciado do Tech Challenge.
-
 ```mermaid
 flowchart LR
-  subgraph origens [Origens]
-    BD[Base_dos_Dados]
-    MY[MySQL_dimensoes]
-    EV[Eventos_NoSQL_JSON]
-  end
-  subgraph ingest [Ingestao_hibrida]
-    Batch[Batch_periodico]
-    Kafka[Kafka_streaming]
-  end
-  subgraph medalhao [Medalhao_AWS_ou_Local]
-    Bronze[Bronze_SOR]
-    Silver[Silver_SOT]
-    Gold[Gold_SPEC]
-  end
-  BD --> Batch
-  MY --> Batch
-  EV --> Kafka
-  Batch --> Bronze
-  Kafka --> Bronze
-  Bronze --> Silver
-  Silver --> Gold
-  Gold --> BI[Dashboards_SQL_IA]
+  BD[(Base dos Dados / BigQuery)] --> B[Batch]
+  E[Eventos JSON] --> K[Kafka ou file-sink]
+  B --> BR[Bronze append-only]
+  K --> BR
+  BR --> SI[Silver tratada]
+  SI --> Q{Qualidade OK?}
+  Q -->|sim| GO[Gold analítica]
+  Q -->|não| X[Interrompe publicação]
+  GO --> BI[BI / Estatística / IA]
 ```
 
-## Tecnologias e justificativa
+## Implementações equivalentes
 
-| Camada | Tecnologia | Por quê |
-|--------|------------|---------|
-| Dev / demo medalhão | Python + Pandas + Parquet (local) e notebooks estilo Databricks | Mesmo fluxo `01→04` da aula de Arquitetura de Big Data; baixo custo |
-| Cloud (enunciado) | **AWS** S3 (SOR/SOT/SPEC) + Glue | Padrão da aula `ETL Pipelines/03_Cloud` |
-| Streaming | Kafka (ou file-sink equivalente) | Padrão `02_Kafka`; eventos de atualização de indicador |
-| Origem relacional | MySQL | Disciplina de bancos relacionais; dims UF/município/metas |
-| Eventos | JSON tipado (S/N) | Padrão NoSQL / DynamoDB Streams da aula Big Data |
+| Ambiente | Armazenamento/processamento | Objetivo |
+|---|---|---|
+| Local | CSV → Parquet/Pandas | desenvolvimento reproduzível e barato |
+| GCP | BigQuery Bronze/Silver/Gold | implementação cloud escalável |
 
-## Camadas
+## Lake, warehouse e lakehouse pragmático
 
-### Bronze (raw / SOR)
-- Dados brutos das entidades + eventos streaming  
-- Metadados `_data_ingestao`, `_fonte`, `_modo`  
-- Histórico por partição `dt=YYYY-MM-DD`  
+No ambiente local, Bronze e Silver funcionam como um **Data Lake**: arquivos
+Parquet preservam histórico, aceitam evolução do dado e evitam o custo de um
+servidor dedicado. A Gold tem comportamento de **Data Warehouse analítico**:
+estrutura estável, regras de negócio e produtos orientados a consultas.
 
-### Silver (tratado / SOT)
-- Tipagem, nulos, deduplicação, padronização de chaves  
-- Integração indicador × meta × município → `indicador_meta_integrado`  
+No GCP, o BigQuery reúne armazenamento e processamento serverless nas três
+camadas. O projeto chama essa combinação de **lakehouse pragmático** porque une
+rastreabilidade de lake e consumo governado de warehouse, sem afirmar que usa
+Delta Lake, Databricks ou todos os recursos de uma plataforma lakehouse
+comercial.
 
-### Gold (analítico / SPEC)
-1. `indicador_alfabetizacao_municipio`  
-2. `comparativo_meta_resultado_uf` / `_brasil`  
-3. `evolucao_temporal_*`  
+## ETL/ELT híbrido
+
+- local: ETL em Python/Pandas, com extração, transformação e carga em Parquet;
+- cloud: ELT no BigQuery, carregando e transformando próximo ao armazenamento;
+- streaming: eventos documentais entram na Bronze e seguem as mesmas regras de
+  qualidade antes da Gold.
+
+Nos templates Glue usados como ponte didática, **SOR = Bronze**, **SOT =
+Silver** e **SPEC = Gold**. Esses templates demonstram portabilidade conceitual;
+a implantação principal de cloud deste repositório é BigQuery.
+
+## Bronze
+
+- local: `dt=YYYY-MM-DD/run_id=<timestamp>/part-000.parquet`;
+- cloud: cópias das sete entidades oficiais com `_data_ingestao` e `_fonte`;
+- nenhuma execução local remove a partição anterior.
+
+## Silver
+
+- dimensões UF e município com nomes oficiais;
+- indicador municipal da rede pública, 2º ano;
+- metas 2024–2030 normalizadas do formato largo para o longo;
+- hierarquia de cobertura: município → UF → Brasil, sempre marcada em
+  `nivel_meta`;
+- alunos tipados e relacionados ao município;
+- integração indicador × meta.
+
+## Gold
+
+1. indicador de alfabetização por município;
+2. comparação meta × resultado por município, UF e Brasil;
+3. evolução temporal municipal, estadual e nacional.
+
+## Modelo dimensional
+
+A leitura relacional segue uma estrela educacional inspirada em Kimball:
+
+- `dim_uf` e `dim_municipio` descrevem o território;
+- `fato_indicador_municipio` registra o resultado observado por ano;
+- fatos de meta Brasil, UF e município registram as referências anuais;
+- a Gold materializa comparações e evolução para reduzir trabalho do consumidor.
+
+As chaves primárias evitam duplicidade no grão anual e as chaves estrangeiras
+protegem a relação município → UF. Índices nas chaves de junção aceleram filtros
+territoriais e comparações entre meta e resultado. O modelo completo e exemplos
+SQL estão em `sql/01_dimensoes_mysql.sql`.
+
+## Persistência poliglota e streaming
+
+Atualizações do indicador são documentos JSON com metadados de evento, modelo
+adequado para transporte e evolução de schema. Histórico e produtos analíticos
+ficam em Parquet ou BigQuery, mais adequados a varreduras colunares e agregações.
+Essa combinação caracteriza **persistência poliglota**.
+
+Kafka desacopla produtores e consumidores e permite escala, mas exige brokers,
+retenção e acompanhamento de consumer lag. O file-sink implementa o mesmo
+contrato de evento para uma demonstração offline simples; ele não é apresentado
+como substituto de um broker em produção.
+
+## Produto de dados e ownership
+
+O domínio educacional publica o produto **Indicador Criança Alfabetizada** com
+grão, proveniência, dicionário e contrato de qualidade explícitos. Essa noção de
+produto e ownership aproveita princípios de Data Mesh sem implementar uma malha
+organizacional completa, que estaria fora do escopo do desafio.
 
 ## Trade-offs
 
-| Tema | Decisão | Trade-off |
-|------|---------|-----------|
-| Batch vs streaming | Batch para históricos; streaming para microatualizações do indicador | Batch = barato e simples; streaming = frescor com mais ops |
-| Data lake vs warehouse | Lake S3/Parquet + tabelas Gold analíticas | Lake flexível/custo baixo; warehouse (ex. Athena/BigQuery) melhora SQL ad-hoc |
-| Custo vs performance | Glue/Databricks sob demanda + Parquet particionado | Menos idle cost; queries podem ser mais lentas que cluster sempre ligado |
-| GCP vs AWS | **GCP BigQuery** para origem (Base dos Dados) + evidência real; **AWS Glue/S3** como caminho de deploy alinhado à aula ETL | GCP já paga o billing da consulta pública; AWS espelha SOR/SOT/SPEC da disciplina |
+| Tema | Decisão |
+|---|---|
+| Batch × streaming | histórico em batch; atualizações como eventos |
+| Local × cloud | Parquet para desenvolvimento; BigQuery para escala |
+| Custo × completude | alunos amostrados localmente e completos no cloud |
+| Meta ausente × cobertura | fallback oficial hierárquico com proveniência explícita |
+| Frescor × simplicidade | execução periódica; streaming pode ser ativado quando necessário |
+| Kafka × file-sink | broker para escala; arquivo para demonstração reproduzível |
+| Pandas × Spark | Pandas atende ao volume local; Spark permanece extensão para maior escala |
 
-## Implementação em nuvem (Estágio 8)
+## Segurança e governança
 
-### Caminho escolhido: GCP (evidência real) + template AWS (aula)
-
-```mermaid
-flowchart TB
-  subgraph gcp [GCP]
-    BQ[(BigQuery_basedosdados)]
-    BILL[billing_project_aluno]
-  end
-  subgraph local_or_aws [Medalhao]
-    Bronze[Bronze_SOR]
-    Silver[Silver_SOT]
-    Gold[Gold_SPEC]
-  end
-  BQ -->|query_job| BILL
-  BILL -->|CSV_Parquet| Bronze
-  Bronze --> Silver --> Gold
-```
-
-| Peça | Onde | Status |
-|------|------|--------|
-| Origem cloud | BigQuery `br_inep_avaliacao_alfabetizacao` | Executado — job ID em `reports/cloud_evidence/` |
-| Billing | Projeto GCP `alfabetiza-fiap-t-challenge-2` | Ativo |
-| Medalhão local | `data/bronze|silver|gold` Parquet | Produção didática |
-| Deploy AWS (aula) | S3 SOR/SOT/SPEC + Glue template | `pipelines/batch/glue_jobs_template.py` + `infra/README.md` |
-
-Reproduzir evidência:
-
-```powershell
-python -m pipelines.cloud.evidence_bigquery
-```
-
-Artefatos: `reports/cloud_evidence/EVIDENCIA_CLOUD.md` e `bigquery_job_evidence.json`.
-
-## Monitoramento
-
-Ver `docs/FINOPS_E_MONITORAMENTO.md` e `logs/pipeline_summary.json` (latência, volume, qualidade).
-
-## Aplicação em IA (sobre a Gold)
-
-A Gold está pronta para:
-
-- **Predição** de % alfabetizados por município (features: meta, histórico, UF, volume avaliado)  
-- **Análise de desigualdade** (gaps meta×resultado, clusters territoriais)  
-- **Políticas baseadas em evidência** (priorização de municípios aquém da meta 2030)  
+- datasets separados por camada;
+- IAM de menor privilégio;
+- sem credenciais no Git;
+- Job IDs e bytes processados como evidência;
+- dados de alunos restritos; consumo público preferencialmente agregado.

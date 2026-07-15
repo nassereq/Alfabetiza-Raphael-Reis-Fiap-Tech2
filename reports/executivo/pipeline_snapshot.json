@@ -1,7 +1,7 @@
 {
-  "started": "2026-07-14T19:15:28.845721+00:00",
-  "finished": "2026-07-14T19:15:29.872726+00:00",
-  "latency_seconds": 1.02701,
+  "started": "2026-07-15T01:13:23.163043+00:00",
+  "finished": "2026-07-15T01:13:24.493217+00:00",
+  "latency_seconds": 1.330178,
   "fonte": "raw",
   "bronze_entities": [
     "uf",
@@ -31,5 +31,16 @@
     "evolucao_temporal_brasil"
   ],
   "quality_passed": true,
-  "streaming": true
+  "streaming": true,
+  "reports": {
+    "executive_md": "reports/executivo/RELATORIO_EXECUTIVO.md",
+    "gold_preview_files": [
+      "indicador_alfabetizacao_municipio.csv",
+      "comparativo_meta_resultado_uf.csv",
+      "comparativo_meta_resultado_brasil.csv",
+      "evolucao_temporal_municipio.csv",
+      "evolucao_temporal_uf.csv",
+      "evolucao_temporal_brasil.csv"
+    ]
+  }
 }

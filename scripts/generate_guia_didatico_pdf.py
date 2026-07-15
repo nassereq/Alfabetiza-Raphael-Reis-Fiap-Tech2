@@ -65,7 +65,7 @@ def build() -> Path:
     pdf.para(
         "Este é o guia da pipeline híbrida para análise da alfabetização no Brasil. "
         "O documento explica a teoria das aulas da Pós Tech e mostra o que foi construído "
-        "no repositório Alfabetiza Cursor. Foi escrito para leitura em voz alta: "
+        "no repositório Alfabetiza Tech 2. Foi escrito para leitura em voz alta: "
         "frases completas, ordem linear e sem cabeçalho, rodapé ou número de página."
     )
     pdf.para(
@@ -342,7 +342,7 @@ def build() -> Path:
 
     pdf.title_block("Parte 12. Como rodar o projeto")
     pdf.para(
-        "No diretório do projeto Alfabetiza Cursor, crie um ambiente virtual Python. "
+        "No diretório do projeto Alfabetiza Tech 2, crie um ambiente virtual Python. "
         "No Windows, ative o ambiente e instale as dependências a partir do arquivo requirements."
     )
     pdf.para(
@@ -382,7 +382,7 @@ def build() -> Path:
     pdf.title_block("Parte 14. Git com branches e pull requests")
     pdf.para(
         "O enunciado exige histórico Git mostrando evolução, branches e pull requests. "
-        "No Alfabetiza Cursor já existem branches com prefixo feat e merges na main no estilo de "
+        "No Alfabetiza Tech 2 já existem branches com prefixo feat e merges na main no estilo de "
         "pull request. Veja o arquivo de fluxo Git na pasta docs para publicar no GitHub."
     )
 
@@ -434,7 +434,7 @@ def build() -> Path:
     pdf.para(
         "Mensagem final. Você não precisa ter assistido cem por cento das aulas para defender o projeto. "
         "Precisa entender o porquê do medalhão, a diferença entre batch e streaming, "
-        "o valor da Gold para política pública, e saber rodar e explicar o que está no Alfabetiza Cursor. "
+        "o valor da Gold para política pública, e saber rodar e explicar o que está no Alfabetiza Tech 2. "
         "Este guia foi feito para isso."
     )
 
