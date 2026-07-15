@@ -16,7 +16,7 @@ Mapa rápido do que está em `docs/` e `reports/`.
 | [ROTEIRO_ESTAGIOS_DO_PROJETO.md](ROTEIRO_ESTAGIOS_DO_PROJETO.md) | Checklist completo |
 | [ROTEIRO_VIDEO.md](ROTEIRO_VIDEO.md) | Narrativa ≤ 5 min |
 | [APRESENTACAO_SLIDES.md](APRESENTACAO_SLIDES.md) | Espelho dos slides |
-| [Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx](Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx) | Deck para AVA/vídeo |
+| [Apresentacao_Tech_Challenge_Fase2_Alfabetiza_2.pptx](Apresentacao_Tech_Challenge_Fase2_Alfabetiza_2.pptx) | Deck final para AVA/vídeo |
 | [GIT_WORKFLOW.md](GIT_WORKFLOW.md) | Branches e PRs |
 | [ACOES_PENDENTES_USUARIO.md](ACOES_PENDENTES_USUARIO.md) | GCP, GitHub e vídeo |
 

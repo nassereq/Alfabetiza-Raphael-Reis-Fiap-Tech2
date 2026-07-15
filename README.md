@@ -1,10 +1,12 @@
 # Tech Challenge Fase 2 — Pipeline Híbrida de Alfabetização
 
-**Aluno:** Raphael Reis
+**Aluno:** Raphael Nasser Capistrano Reis
+
+**RM:** 373863
 
 **Curso:** POSTECH / FIAP — AI Scientist
 
-**Repositório de entrega:** preencher após criar o novo repositório no GitHub
+**Repositório de entrega:** https://github.com/nassereq/Alfabetiza-Raphael-Reis-Fiap-Tech2
 
 Pipeline de engenharia de dados **batch + streaming**, em arquitetura medalhão
 **Bronze → Silver → Gold**, para análise do Indicador Criança Alfabetizada.
@@ -29,8 +31,9 @@ Dataset principal: `basedosdados.br_inep_avaliacao_alfabetizacao`.
 
 | Entidade exigida | Tabela oficial | Uso |
 |---|---|---|
-| UF | `uf` + diretório territorial | dimensão e resultado estadual |
-| Município | `municipio` + `br_bd_diretorios_brasil.municipio` | nomes, chaves e indicador |
+| UF | `uf` | dimensão e resultado estadual |
+| Município | `br_bd_diretorios_brasil.municipio` | nomes e chaves territoriais |
+| Indicador municipal | `municipio` | taxa observada de alfabetização |
 | Meta Brasil | `meta_alfabetizacao_brasil` | trajetória 2024–2030 |
 | Meta por UF | `meta_alfabetizacao_uf` | trajetória estadual |
 | Meta por município | `meta_alfabetizacao_municipio` | trajetória municipal |
@@ -98,6 +101,24 @@ Produtos Gold:
 | JSON | eventos | formato interoperável e auditável |
 | MySQL | modelo relacional complementar | exercício de dimensões e chaves |
 
+## Aderência à Fase 2 — Data Prepare / CRISP-DM
+
+O projeto materializa a etapa de preparação dos dados do CRISP-DM: entende a
+origem, avalia qualidade, integra entidades, registra limitações e publica
+produtos prontos para análise. A correspondência com as disciplinas é:
+
+| Disciplina | Aplicação no projeto | Evidência principal |
+|---|---|---|
+| Arquitetura de Big Data | lake local, medalhão e analítico BigQuery em um lakehouse pragmático | `docs/ARQUITETURA.md` e `notebooks/` |
+| Banco de dados relacionais | dimensões UF/município, fatos de indicador/metas, FKs, índices e SQL analítico | `sql/01_dimensoes_mysql.sql` |
+| NoSQL | eventos documentais JSON e persistência poliglota com Kafka ou file-sink | `pipelines/streaming/` |
+| ETL Pipelines | batch + streaming, ETL/ELT, SOR/SOT/SPEC, qualidade e FinOps | `pipelines/`, `quality/` e `docs/FINOPS_E_MONITORAMENTO.md` |
+
+O mapa aula por aula, com conceitos e evidências verificáveis, está em
+[`references/MAPA_AULAS.md`](references/MAPA_AULAS.md). Spark, Databricks, Data
+Mesh e banco vetorial são referências didáticas ou extensões futuras; não são
+apresentados como componentes implantados.
+
 ## Decisões arquiteturais e trade-offs
 
 | Decisão | Benefício | Custo/limitação |
@@ -108,6 +129,17 @@ Produtos Gold:
 | BigQuery na cloud | serverless, escalável e próximo da fonte | custo por bytes lidos |
 | Amostra oficial de alunos no local | reduz download e memória | não representa o volume integral |
 | Alunos completos no cloud | fidelidade analítica | maior armazenamento/processamento |
+
+A solução combina **ETL local** — extração, tratamento e gravação em Parquet —
+com **ELT no BigQuery**, onde os dados são carregados e transformados próximos
+ao armazenamento analítico. Nos templates AWS da disciplina, a equivalência é
+SOR = Bronze, SOT = Silver e SPEC = Gold.
+
+Os eventos de atualização usam documentos JSON, enquanto os históricos e
+produtos analíticos usam Parquet/BigQuery. Essa persistência poliglota escolhe o
+modelo adequado para cada acesso. Kafka oferece desacoplamento e escala, mas
+exige operação de brokers; o file-sink preserva o contrato do evento e torna a
+demonstração local reproduzível sem infraestrutura adicional.
 
 ## Execução local
 
@@ -189,9 +221,10 @@ Práticas de redução de custo:
 - `maximum_bytes_billed` antes do deploy;
 - validação antes de materializar a Gold.
 
-Estimativa: as consultas de evidência processam menos de 1 MB; o deploy completo
-varia conforme a tabela de alunos. O dry-run e o limite de bytes impedem gastos
-acidentais. Mais detalhes em
+Estimativa: a consulta agregada já executada processou menos de 1 MB. O plano
+completo mais recente avaliou 21 operações e estimou **271.787.772 bytes** de
+leitura, sem materializar recursos. O dry-run e o limite de bytes reduzem o
+risco de gastos acidentais. Mais detalhes em
 [`docs/FINOPS_E_MONITORAMENTO.md`](docs/FINOPS_E_MONITORAMENTO.md).
 
 ## Aplicação em IA
@@ -211,13 +244,14 @@ finalidade educacional compatível; modelos públicos devem preferir agregaçõe
 O histórico preserva commits descritivos e branches por funcionalidade. As
 mudanças desta versão devem ser publicadas em uma nova branch e integradas por
 Pull Request ao novo repositório do aluno. Consulte
+[`docs/GIT_WORKFLOW.md`](docs/GIT_WORKFLOW.md) e
 [`docs/ACOES_PENDENTES_USUARIO.md`](docs/ACOES_PENDENTES_USUARIO.md).
 
 ## Vídeo executivo
 
 O roteiro de até cinco minutos está em [`docs/ROTEIRO_VIDEO.md`](docs/ROTEIRO_VIDEO.md)
 e os slides em
-[`docs/Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx`](docs/Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx).
+[`docs/Apresentacao_Tech_Challenge_Fase2_Alfabetiza_2.pptx`](docs/Apresentacao_Tech_Challenge_Fase2_Alfabetiza_2.pptx).
 O link do vídeo deve ser inserido aqui após a gravação.
 
-**Link do vídeo:** pendente.
+**Link do vídeo:** aguardando gravação do aluno.

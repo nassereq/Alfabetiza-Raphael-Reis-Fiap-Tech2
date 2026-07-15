@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS dim_uf (
   id_uf        CHAR(2)      NOT NULL,
   sigla_uf     CHAR(2)      NOT NULL,
   nome_uf      VARCHAR(60)  NOT NULL,
+  -- PK garante uma linha por UF; a chave única acelera busca pela sigla.
   PRIMARY KEY (id_uf),
   UNIQUE KEY uk_sigla (sigla_uf)
 );
@@ -20,6 +21,7 @@ CREATE TABLE IF NOT EXISTS dim_municipio (
   id_uf        CHAR(2)      NOT NULL,
   sigla_uf     CHAR(2)      NOT NULL,
   nome_municipio VARCHAR(120) NOT NULL,
+  -- PK usa o código IBGE; índice e FK apoiam filtros e integridade município → UF.
   PRIMARY KEY (id_municipio),
   KEY ix_mun_uf (id_uf),
   CONSTRAINT fk_mun_uf FOREIGN KEY (id_uf) REFERENCES dim_uf (id_uf)
@@ -57,6 +59,7 @@ CREATE TABLE IF NOT EXISTS fato_indicador_municipio (
   pct_alfabetizados DECIMAL(5,2) NOT NULL,
   ponto_corte       INT          NOT NULL DEFAULT 743,
   n_avaliados       INT          NULL,
+  -- Grão: um resultado por ano e município.
   PRIMARY KEY (ano, id_municipio),
   CONSTRAINT fk_ind_mun FOREIGN KEY (id_municipio) REFERENCES dim_municipio (id_municipio)
 );
@@ -67,7 +70,7 @@ SELECT
   i.ano,
   i.id_municipio,
   m.nome_municipio,
-  i.sigla_uf,
+  m.sigla_uf,
   i.pct_alfabetizados,
   mt.meta_pct,
   (i.pct_alfabetizados - mt.meta_pct) AS gap_meta_pct,
@@ -76,3 +79,20 @@ FROM fato_indicador_municipio i
 JOIN dim_municipio m ON m.id_municipio = i.id_municipio
 LEFT JOIN fato_meta_municipio mt
   ON mt.ano = i.ano AND mt.id_municipio = i.id_municipio;
+
+-- Segunda consulta analítica: evolução anual com função de janela (MySQL 8+).
+-- O índice primário (ano, id_municipio) garante unicidade; em cargas muito
+-- grandes, EXPLAIN pode justificar um índice adicional (id_municipio, ano).
+SELECT
+  i.ano,
+  i.id_municipio,
+  m.nome_municipio,
+  m.sigla_uf,
+  i.pct_alfabetizados,
+  i.pct_alfabetizados - LAG(i.pct_alfabetizados) OVER (
+    PARTITION BY i.id_municipio
+    ORDER BY i.ano
+  ) AS delta_pp_ano_anterior
+FROM fato_indicador_municipio i
+JOIN dim_municipio m ON m.id_municipio = i.id_municipio
+ORDER BY i.id_municipio, i.ano;

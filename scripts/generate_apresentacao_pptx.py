@@ -74,7 +74,7 @@ def _header(slide, title, subtitle=None):
 def _footer(slide, number, total):
     _text(
         slide,
-        f"Raphael Reis · Tech Challenge Fase 2 · {number}/{total}",
+        f"Raphael Reis · RM 373863 · Tech Challenge Fase 2 · {number}/{total}",
         0.55,
         7.15,
         12.2,
@@ -194,11 +194,11 @@ def build() -> Path:
     _text(slide, "Dados públicos para decisões educacionais", 0.8, 1.72, 11.8, 0.65, 36, True, WHITE)
     _text(slide, "Pipeline híbrida · Bronze → Silver → Gold", 0.8, 2.58, 11.8, 0.5, 22, False, RGBColor(0xC9, 0xE2, 0xE8))
     _text(slide, "Indicador Criança Alfabetizada", 0.8, 3.28, 11.8, 0.42, 18, True, ORANGE)
-    _text(slide, "Raphael Reis · POSTECH / FIAP · Tech Challenge Fase 2", 0.8, 6.12, 11.8, 0.4, 16, True, WHITE)
+    _text(slide, "Raphael Nasser Capistrano Reis · RM 373863 · POSTECH / FIAP", 0.8, 6.12, 11.8, 0.4, 16, True, WHITE)
     _notes(
         slide,
         "0:00–0:15",
-        "Olá. Eu sou Raphael Reis e vou apresentar uma pipeline híbrida de dados para transformar informações públicas de alfabetização em evidências úteis para a gestão educacional.",
+        "Olá. Eu sou Raphael Nasser Capistrano Reis e vou apresentar a pipeline híbrida que construí para transformar dados públicos de alfabetização em evidências úteis para a gestão educacional.",
     )
     slides.append(slide)
 
@@ -223,7 +223,7 @@ def build() -> Path:
     _notes(
         slide,
         "0:15–0:50",
-        "O ponto de partida é o Compromisso Nacional Criança Alfabetizada. A referência é 743 pontos na escala Saeb e o foco é o segundo ano do ensino fundamental. O problema de engenharia aparece porque resultados, metas, território e registros de alunos estão fragmentados. Sem integrá-los, a liderança não consegue priorizar ações com segurança.",
+        "Eu parti do Compromisso Nacional Criança Alfabetizada. A referência é 743 pontos na escala Saeb, com foco no segundo ano do ensino fundamental. O problema é que resultados, metas, território e registros de alunos chegam separados. Eu construí a integração para que a liderança consiga enxergar avanço, distância da meta e prioridade de atuação com mais segurança.",
     )
     slides.append(slide)
 
@@ -270,7 +270,7 @@ def build() -> Path:
     _notes(
         slide,
         "0:50–1:20",
-        "A solução integra as sete entidades pedidas no desafio, todas vindas de tabelas oficiais: UF, municípios, três níveis de meta, alunos e o indicador. Para desenvolvimento local eu uso uma amostra determinística dos alunos oficiais. No BigQuery, a arquitetura trabalha com a tabela completa.",
+        "Eu integrei sete entidades analíticas baseadas em tabelas oficiais: UF, municípios, indicador municipal, três níveis de meta e alunos. No ambiente local eu uso uma amostra determinística de alunos oficiais para controlar custo e memória. No desenho BigQuery, eu mantenho a tabela completa.",
     )
     slides.append(slide)
 
@@ -312,7 +312,7 @@ def build() -> Path:
     _notes(
         slide,
         "1:20–2:10",
-        "O fluxo começa com ingestão híbrida: batch para o histórico e eventos para atualizações. A Bronze preserva o dado bruto e cada execução. A Silver padroniza tipos, remove duplicidades e integra chaves e metas. Em seguida entram doze controles automáticos. Só quando todos passam a Gold é publicada. Essa barreira evita que dados inconsistentes cheguem aos relatórios.",
+        "Eu desenhei um fluxo ETL e ELT híbrido. O batch traz o histórico e os eventos representam atualizações. Na Bronze eu preservo o dado bruto e cada execução. Na Silver eu padronizo tipos, removo duplicidades e integro chaves e metas. Depois eu executo doze controles automáticos. Somente quando todos passam eu publico a Gold. Se a qualidade falhar, a execução é interrompida antes que um dado inconsistente chegue aos relatórios.",
     )
     slides.append(slide)
 
@@ -326,7 +326,7 @@ def build() -> Path:
     _notes(
         slide,
         "2:10–2:40",
-        "A lógica da medalhão é simples. A Bronze prioriza rastreabilidade. A Silver transforma o bruto em informação confiável e integrada. A Gold organiza produtos diretamente consumíveis: indicador municipal, comparação entre meta e resultado e evolução temporal em diferentes níveis territoriais.",
+        "Eu organizei a solução na arquitetura medalhão. A Bronze prioriza rastreabilidade, a Silver transforma o bruto em informação confiável e a Gold entrega indicador municipal, comparação entre meta e resultado e evolução temporal. Parquet no ambiente local e BigQuery no analítico formam um lakehouse pragmático: histórico preservado e consumo governado.",
     )
     slides.append(slide)
 
@@ -357,7 +357,7 @@ def build() -> Path:
     _notes(
         slide,
         "2:40–3:20",
-        "Na visão nacional, a média municipal passou de 60,47 por cento em 2023 para 63,17 por cento em 2024, um avanço de 2,7 pontos percentuais. Em 2024 a base cobre 5.516 municípios e 53,3 por cento deles atingiram sua meta de referência. A Gold transforma milhares de linhas em uma leitura executiva imediata.",
+        "A partir da Gold, eu obtive uma leitura nacional direta. A média municipal passou de 60,47 por cento em 2023 para 63,17 por cento em 2024, avanço de 2,7 pontos percentuais. Em 2024 a base cobre 5.516 municípios e 53,3 por cento deles atingiram a meta de referência. Assim, eu transformo milhares de linhas em informação executiva pronta para decisão.",
     )
     slides.append(slide)
 
@@ -401,7 +401,7 @@ def build() -> Path:
     _notes(
         slide,
         "3:20–3:55",
-        f"A dimensão territorial revela o ponto mais importante para a política pública: os resultados são muito desiguais. Entre os estados exibidos, a amplitude chega a {_pt_decimal(spread)} pontos percentuais. Assim, a Gold ajuda a identificar onde a intervenção precisa ser priorizada, em vez de olhar apenas para uma média nacional.",
+        f"Eu também usei a Gold para evidenciar desigualdades territoriais. Entre os estados exibidos, a amplitude chega a {_pt_decimal(spread)} pontos percentuais. Essa visão permite sair da média nacional e identificar onde a intervenção educacional precisa ser priorizada.",
     )
     slides.append(slide)
 
@@ -418,7 +418,7 @@ def build() -> Path:
     _notes(
         slide,
         "3:55–4:25",
-        "A solução também foi desenhada para ser confiável e econômica. As doze validações passaram. Na nuvem, a arquitetura está separada em três datasets BigQuery. O dry-run estimou cerca de 272 megabytes de leitura. Particionamento, clustering e limite de bytes por job ajudam a controlar desempenho e custo.",
+        "Eu incorporei qualidade e controle de custo ao desenho. As doze validações passaram. O BigQuery está separado em Bronze, Silver e Gold, e o dry-run estimou cerca de 272 megabytes sem criar recursos. No FinOps eu informo o consumo, otimizo com partições e clustering e opero com limite de bytes por job, reduzindo o risco de gastos acidentais.",
     )
     slides.append(slide)
 
@@ -435,7 +435,7 @@ def build() -> Path:
     _notes(
         slide,
         "4:25–4:55",
-        "Em resumo, a pipeline transforma dados públicos fragmentados em uma base confiável para gestão e análise. Ela permite priorizar territórios, acompanhar metas e estudar desigualdades. A mesma Gold também pode sustentar modelos preditivos e análises de vulnerabilidade. O objetivo final é simples: transformar dados integrados em ação educacional. Obrigado.",
+        "Com isso, eu entrego uma base confiável para priorizar territórios, acompanhar metas e estudar desigualdades. A Gold também pode apoiar modelos preditivos e análises de vulnerabilidade, sempre com governança e preferência por dados agregados. O valor final é transformar dados integrados em ação educacional. Obrigado.",
     )
     slides.append(slide)
 
