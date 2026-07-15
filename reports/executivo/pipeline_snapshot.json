@@ -33,7 +33,7 @@
   "quality_passed": true,
   "streaming": true,
   "reports": {
-    "executive_md": "C:\\Users\\capis\\OneDrive\\Área de Trabalho\\FIAP\\Alfabetiza-Cursor\\.delivery-stage\\reports\\executivo\\RELATORIO_EXECUTIVO.md",
+    "executive_md": "reports/executivo/RELATORIO_EXECUTIVO.md",
     "gold_preview_files": [
       "indicador_alfabetizacao_municipio.csv",
       "comparativo_meta_resultado_uf.csv",

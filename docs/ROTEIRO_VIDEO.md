@@ -1,51 +1,83 @@
-# Roteiro — Vídeo executivo (até 5 minutos)
+# Roteiro do vídeo executivo — até 5 minutos
 
-Linguagem para liderança / stakeholders. Sem código na tela.
+Este roteiro acompanha os nove slides da apresentação. A duração estimada é
+**4 minutos e 55 segundos**. Fale com calma e use os slides como apoio visual;
+não leia códigos nem nomes de arquivos durante a gravação.
 
-**Duração-alvo:** 4 min 30 s – 5 min.  
-**Slides:** [`Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx`](Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx) · espelho Markdown: [`APRESENTACAO_SLIDES.md`](APRESENTACAO_SLIDES.md)
+## Slide 1 — Abertura · 0:00–0:15
 
-**Sugestão de uso no vídeo:** capa → problema (slide 5) → arquitetura (7–8) → 1 resultado Gold (9 ou 10) → IA (13) → fechamento. Não precisa narrar todos os 17 slides.
+> Olá. Eu sou Raphael Reis e vou apresentar uma pipeline híbrida de dados para
+> transformar informações públicas de alfabetização em evidências úteis para a
+> gestão educacional.
 
----
+## Slide 2 — Problema · 0:15–0:50
 
-## Bloco 1 — Problema de negócio (~45 s)
+> O ponto de partida é o Compromisso Nacional Criança Alfabetizada. A
+> referência é 743 pontos na escala Saeb e o foco é o segundo ano do ensino
+> fundamental. O problema de engenharia aparece porque resultados, metas,
+> território e registros de alunos estão fragmentados. Sem integrá-los, a
+> liderança não consegue priorizar ações com segurança.
 
-> A alfabetização até o 2º ano é uma prioridade de política pública. Com o ponto de corte de **743** no Saeb, o Indicador Criança Alfabetizada mostra o percentual de crianças alfabetizadas. O compromisso busca a universalização, enquanto a Base dos Dados publica metas operacionais por Brasil, UF e município até 2030. Sem integrar essas fontes, a gestão não prioriza onde agir.
+## Slide 3 — Fontes · 0:50–1:20
 
-## Bloco 2 — Arquitetura (~90 s)
+> A solução integra as sete entidades pedidas no desafio, todas vindas de
+> tabelas oficiais: UF, municípios, três níveis de meta, alunos e o indicador.
+> Para desenvolvimento local eu uso uma amostra determinística dos alunos
+> oficiais. No BigQuery, a arquitetura trabalha com a tabela completa.
 
-> Construímos uma **pipeline híbrida** em arquitetura **medalhão**:
-> - **Batch** carrega as sete entidades oficiais da Base dos Dados.
-> - **Streaming** (Kafka) simula atualizações quase em tempo real do indicador.  
-> - **Bronze** guarda o bruto com rastreabilidade.  
-> - **Silver** limpa, valida e integra.  
-> - **Gold** entrega três produtos: indicador por município, comparação meta×resultado e evolução temporal.  
-> Em nuvem, os datasets **BigQuery Bronze, Silver e Gold** materializam o mesmo fluxo, com particionamento, clustering e Job IDs auditáveis.
+## Slide 4 — Fluxo · 1:20–2:10
 
-*(Mostrar diagrama `diagrams/pipeline.txt` / mermaid da arquitetura.)*
+> O fluxo começa com ingestão híbrida: batch para o histórico e eventos para
+> atualizações. A Bronze preserva o dado bruto e cada execução. A Silver
+> padroniza tipos, remove duplicidades e integra chaves e metas. Em seguida
+> entram doze controles automáticos. Só quando todos passam a Gold é publicada.
+> Essa barreira evita que dados inconsistentes cheguem aos relatórios.
 
-## Bloco 3 — Valor para análises educacionais (~60 s)
+## Slide 5 — Camadas · 2:10–2:40
 
-> Com a Gold, um gestor vê em segundos quais municípios estão **abaixo da meta**, a trajetória ano a ano e o gap agregado por UF e Brasil. Isso transforma dados públicos em **prioridade operacional** — não só em relatório retrospectivo.
+> A lógica da medalhão é simples. A Bronze prioriza rastreabilidade. A Silver
+> transforma o bruto em informação confiável e integrada. A Gold organiza
+> produtos diretamente consumíveis: indicador municipal, comparação entre meta
+> e resultado e evolução temporal em diferentes níveis territoriais.
 
-*(Mostrar 1 tabela Gold CSV ou gráfico simples meta×resultado.)*
+## Slide 6 — Resultado nacional · 2:40–3:20
 
-## Bloco 4 — Potencial para IA (~45 s)
+> Na visão nacional, a média municipal passou de 60,47 por cento em 2023 para
+> 63,17 por cento em 2024, um avanço de 2,7 pontos percentuais. Em 2024 a base
+> cobre 5.516 municípios e 53,3 por cento deles atingiram sua meta de
+> referência. A Gold transforma milhares de linhas em uma leitura executiva
+> imediata.
 
-> A mesma base Gold alimenta modelos de **predição de alfabetização**, estudos de **desigualdade** e **clusters de vulnerabilidade**. A engenharia de dados entrega o ativo; a ciência de dados consome com confiança.
+## Slide 7 — Desigualdade territorial · 3:20–3:55
 
-## Bloco 5 — Fechamento (~30 s)
+> A dimensão territorial revela o ponto mais importante para a política
+> pública: os resultados são muito desiguais. Entre os estados exibidos, a
+> amplitude chega a 53,7 pontos percentuais. Assim, a Gold ajuda a identificar
+> onde a intervenção precisa ser priorizada, em vez de olhar apenas para uma
+> média nacional.
 
-> Em resumo: pipeline híbrida, medalhão, qualidade e FinOps — para que a política Criança Alfabetizada seja guiada por evidência até 2030. Obrigado.
+## Slide 8 — Confiabilidade e custo · 3:55–4:25
 
----
+> A solução também foi desenhada para ser confiável e econômica. As doze
+> validações passaram. Na nuvem, a arquitetura está separada em três datasets
+> BigQuery. O dry-run estimou cerca de 272 megabytes de leitura.
+> Particionamento, clustering e limite de bytes por job ajudam a controlar
+> desempenho e custo.
+
+## Slide 9 — Valor e encerramento · 4:25–4:55
+
+> Em resumo, a pipeline transforma dados públicos fragmentados em uma base
+> confiável para gestão e análise. Ela permite priorizar territórios, acompanhar
+> metas e estudar desigualdades. A mesma Gold também pode sustentar modelos
+> preditivos e análises de vulnerabilidade. O objetivo final é simples:
+> transformar dados integrados em ação educacional. Obrigado.
 
 ## Checklist de gravação
 
-- [ ] Diagrama da pipeline visível  
-- [ ] Mencionar ponto de corte 743 e meta 2030  
-- [ ] Mencionar batch + streaming + Bronze/Silver/Gold  
-- [ ] Mostrar um produto Gold  
-- [ ] Citar potencial de IA (sem entrar em hiperparâmetros)  
-- [ ] Cronometrar ≤ 5 min  
+- [ ] Usar modo apresentação e gravar em 16:9.
+- [ ] Manter a câmera na altura dos olhos e o áudio sem eco.
+- [ ] Não ultrapassar cinco minutos.
+- [ ] Não abrir código durante o vídeo.
+- [ ] Pausar brevemente na troca dos slides 4, 6 e 7.
+- [ ] Conferir se percentuais e gráficos permanecem legíveis no vídeo final.
+- [ ] Publicar o vídeo e inserir o link no README.

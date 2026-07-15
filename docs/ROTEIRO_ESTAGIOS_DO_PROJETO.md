@@ -1,9 +1,9 @@
-# Roteiro por estágios — Tech Challenge Fase 2 (Alfabetiza-Cursor)
+# Roteiro por estágios — Tech Challenge Fase 2 (Alfabetiza Tech 2)
 
 Documento mestre para **entender**, **replicar** e **terminar** o projeto.  
 Organize o trabalho em estágios. Não pule a ordem na primeira vez.
 
-**Projeto:** `FIAP/Alfabetiza-Cursor`  
+**Projeto:** `FIAP/Alfabetiza-Raphael-Reis-Fiap-Tech2`
 **Enunciado:** `[IAST] - Tech Challenge - Fase 2.pdf`  
 **Fonte de dados:** [Avaliação da Alfabetização — Base dos Dados](https://basedosdados.org/dataset/073a39d4-89cf-4068-b1e8-34ed0d9c0b72)
 
@@ -59,12 +59,12 @@ Saber *o que* entregar e *por que* os dados existem, antes de escrever código.
 Ter uma pasta Git com camadas e pastas alinhadas ao enunciado e às aulas POSTECH.
 
 ### O que fazer
-1. Criar pasta `Alfabetiza-Cursor` (ex.: dentro de `FIAP/`).
+1. Criar a pasta do projeto (ex.: dentro de `FIAP/`).
 2. `git init` e branch `main`.
 3. Criar a estrutura:
 
 ```text
-Alfabetiza-Cursor/
+Alfabetiza-Raphael-Reis-Fiap-Tech2/
   README.md
   requirements.txt
   .gitignore
@@ -83,7 +83,7 @@ Alfabetiza-Cursor/
   logs/
 ```
 
-4. Ligar o workspace do Cursor a essa pasta.
+4. Abrir essa pasta no editor de código de sua preferência.
 
 ### Entregáveis
 - [ ] Repo local com pastas e `.gitignore`
@@ -111,7 +111,7 @@ Ter uma pipeline que **roda no PC**, gera camadas e produtos Gold do enunciado.
 
 ### Comandos (replicação)
 ```powershell
-cd "…\FIAP\Alfabetiza-Cursor"
+cd "…\FIAP\Alfabetiza-Raphael-Reis-Fiap-Tech2"
 python -m venv .venv
 .\.venv\Scripts\activate
 pip install -r requirements.txt
@@ -320,7 +320,7 @@ Opcional (só se sobrar tempo): enriquecimento IBGE/Censo/CadÚnico (PDF marca c
 
 ```powershell
 # Ambiente
-cd "C:\Users\capis\OneDrive\Área de Trabalho\FIAP\Alfabetiza-Cursor"
+cd "C:\Users\capis\OneDrive\Área de Trabalho\FIAP\Alfabetiza-Raphael-Reis-Fiap-Tech2"
 .\.venv\Scripts\activate
 
 # Pipeline local (amostras)

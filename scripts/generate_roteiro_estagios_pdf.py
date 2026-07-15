@@ -62,7 +62,7 @@ def build() -> Path:
 
     pdf.h1("Roteiro por estágios — Tech Challenge Fase 2")
     pdf.p(
-        "Este documento ensina, em ordem, como o projeto Alfabetiza Cursor foi criado "
+        "Este documento ensina, em ordem, como o projeto Alfabetiza Tech 2 foi criado "
         "e o que ainda falta para concluir a entrega. "
         "Foi escrito para leitura em voz alta: sem cabeçalho, sem rodapé, sem número de página, "
         "com frases completas e estágios bem nomeados."
@@ -70,7 +70,7 @@ def build() -> Path:
     pdf.p(
         "O enunciado oficial é o PDF IAST Tech Challenge Fase 2. "
         "A fonte de dados oficial é a Base dos Dados, conjunto Avaliação da Alfabetização, do Inep. "
-        "O projeto fica na pasta FIAP, Alfabetiza Cursor."
+        "O projeto fica na pasta FIAP, Alfabetiza Tech 2."
     )
     pdf.p(
         "Como usar. "
@@ -126,13 +126,13 @@ def build() -> Path:
     )
     pdf.p(
         "O que fazer. "
-        "Crie a pasta Alfabetiza Cursor, por exemplo dentro de FIAP. "
+        "Crie a pasta Alfabetiza Tech 2, por exemplo dentro de FIAP. "
         "Inicie o Git e use a branch main. "
         "Crie as pastas docs, diagrams, notebooks, pipelines batch, pipelines streaming, "
         "quality, sql, data com sample, raw, bronze, silver e gold, "
         "infra, references, reports, scripts e logs. "
         "Crie o README, o requirements e o gitignore. "
-        "Abra essa pasta como workspace no Cursor."
+        "Abra essa pasta no editor de código de sua preferência."
     )
     pdf.p(
         "Entregáveis. "

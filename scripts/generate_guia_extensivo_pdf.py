@@ -72,7 +72,7 @@ def build() -> Path:
     pdf.p(
         "Este documento é um segundo guia, mais longo que o guia didático resumido. "
         "Ele ensina, passo a passo, o que você precisa entender nas quatro pastas de material "
-        "da turma para concluir o projeto Alfabetiza Cursor, do Tech Challenge Fase 2."
+        "da turma para concluir o projeto Alfabetiza Tech 2, do Tech Challenge Fase 2."
     )
     pdf.p(
         "Foi escrito para leitura em voz alta: sem cabeçalho, sem rodapé, sem número de página, "
@@ -95,7 +95,7 @@ def build() -> Path:
     pdf.h1("Como estudar este guia")
     pdf.p(
         "Siga a ordem dos módulos. Em cada módulo você verá três blocos: "
-        "o que a aula ensina; a teoria por trás; e como aplicar no Alfabetiza Cursor. "
+        "o que a aula ensina; a teoria por trás; e como aplicar no Alfabetiza Tech 2. "
         "No final há um roteiro de execução do projeto e um checklist de entrega."
     )
     pdf.p(
@@ -176,7 +176,7 @@ def build() -> Path:
         "Não copie o domínio de vendas da aula. Copie o estilo de modelagem."
     )
 
-    pdf.h2("Como aplicar no Alfabetiza Cursor")
+    pdf.h2("Como aplicar no Alfabetiza Tech 2")
     pdf.p(
         "No projeto, o arquivo SQL de dimensões MySQL, na pasta sql, cria dim UF, dim município "
         "e fatos de meta e indicador, além de uma view que compara meta e resultado. "
@@ -227,7 +227,7 @@ def build() -> Path:
         "evento aninhado em tabela."
     )
 
-    pdf.h2("Como aplicar no Alfabetiza Cursor")
+    pdf.h2("Como aplicar no Alfabetiza Tech 2")
     pdf.p(
         "O producer de eventos cria mensagens com event name, event source e New Image, "
         "atualizando o percentual de alfabetizados de um município. "
@@ -302,7 +302,7 @@ def build() -> Path:
         "Quarto, traduza mentalmente vendas e clientes para indicador, meta e município."
     )
 
-    pdf.h2("Como aplicar no Alfabetiza Cursor")
+    pdf.h2("Como aplicar no Alfabetiza Tech 2")
     pdf.p(
         "O projeto espelha exatamente essa ordem. "
         "Geração de amostras e raw equivale às origens. "
@@ -343,7 +343,7 @@ def build() -> Path:
         "estejam separadas, testáveis e observáveis."
     )
     pdf.p(
-        "No Alfabetiza Cursor, a implementação local usa Pandas e Parquet de propósito, "
+        "No Alfabetiza Tech 2, a implementação local usa Pandas e Parquet de propósito, "
         "para rodar sem custo e ainda assim respeitar o medalhão. "
         "Os templates Glue mostram como a mesma lógica sobe para Spark na AWS."
     )
@@ -374,7 +374,7 @@ def build() -> Path:
     )
     pdf.p(
         "Exercício sugerido. Leia os títulos das quatro partes Kafka e, para cada uma, "
-        "escreva uma frase dizendo o que mudaria no Alfabetiza Cursor se você implementasse "
+        "escreva uma frase dizendo o que mudaria no Alfabetiza Tech 2 se você implementasse "
         "só aquela parte. Isso prepara respostas orais na banca."
     )
 
@@ -404,7 +404,7 @@ def build() -> Path:
         "Desenvolver localmente com amostras reduz custo a quase zero."
     )
     pdf.p(
-        "No Alfabetiza Cursor, o arquivo glue jobs template documenta esses jobs. "
+        "No Alfabetiza Tech 2, o arquivo glue jobs template documenta esses jobs. "
         "Mesmo que a demo principal rode local, você cumpre o requisito de desenho em nuvem "
         "explicando a arquitetura AWS e mostrando o caminho de deploy."
     )
@@ -470,7 +470,7 @@ def build() -> Path:
     pdf.h2("Passo 4. Implementar medalhão")
     pdf.p(
         "Siga a ordem da aula de Big Data: origens, bronze, silver, gold. "
-        "No Alfabetiza Cursor isso já está nos scripts load. "
+        "No Alfabetiza Tech 2 isso já está nos scripts load. "
         "Rode a pipeline com streaming e confira as pastas data."
     )
 
@@ -497,7 +497,7 @@ def build() -> Path:
     )
 
     # ===== MODULO 7 COMANDOS =====
-    pdf.h1("Módulo 7. Comandos essenciais do Alfabetiza Cursor")
+    pdf.h1("Módulo 7. Comandos essenciais do Alfabetiza Tech 2")
     pdf.p(
         "Crie e ative o ambiente virtual Python. Instale as dependências do arquivo requirements. "
         "Rode o módulo pipelines.run_pipeline com a opção with-streaming. "
@@ -557,7 +557,7 @@ def build() -> Path:
     pdf.p("ETL Pipelines.")
     pdf.p(LINKS["etl"])
     pdf.p(
-        "Repositório do projeto desta entrega: pasta Alfabetiza Cursor, "
+        "Repositório do projeto desta entrega: pasta Alfabetiza Tech 2, "
         "dentro de FIAP na Área de Trabalho do OneDrive. "
         "Há também o guia didático resumido na pasta docs, se quiser uma versão mais curta "
         "para ouvir antes da prova oral."
@@ -568,7 +568,7 @@ def build() -> Path:
         "Se você estudar este guia na ordem dos módulos, terá a teoria das quatro disciplinas "
         "e o caminho concreto até fechar o Tech Challenge. "
         "O segredo não é memorizar cada linha de código das aulas. "
-        "É entender o papel de cada peça e mostrar, no Alfabetiza Cursor, "
+        "É entender o papel de cada peça e mostrar, no Alfabetiza Tech 2, "
         "que essas peças se encaixam em uma pipeline híbrida medalhão a serviço da alfabetização."
     )
 
