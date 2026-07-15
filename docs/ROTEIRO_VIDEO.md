@@ -11,17 +11,17 @@ Linguagem para liderança / stakeholders. Sem código na tela.
 
 ## Bloco 1 — Problema de negócio (~45 s)
 
-> A alfabetização até o 2º ano é meta de política pública. Com o ponto de corte de **743** no Saeb, o Indicador Criança Alfabetizada mostra o percentual de crianças alfabetizadas — e a meta é **100% até 2030**. Hoje os dados estão fragmentados: metas nacionais, estaduais, municipais, território e microdados. Sem integrar essas fontes, a gestão não prioriza onde agir.
+> A alfabetização até o 2º ano é uma prioridade de política pública. Com o ponto de corte de **743** no Saeb, o Indicador Criança Alfabetizada mostra o percentual de crianças alfabetizadas. O compromisso busca a universalização, enquanto a Base dos Dados publica metas operacionais por Brasil, UF e município até 2030. Sem integrar essas fontes, a gestão não prioriza onde agir.
 
 ## Bloco 2 — Arquitetura (~90 s)
 
 > Construímos uma **pipeline híbrida** em arquitetura **medalhão**:
-> - **Batch** carrega históricos da Base dos Dados (e dimensões em MySQL).  
+> - **Batch** carrega as sete entidades oficiais da Base dos Dados.
 > - **Streaming** (Kafka) simula atualizações quase em tempo real do indicador.  
 > - **Bronze** guarda o bruto com rastreabilidade.  
 > - **Silver** limpa, valida e integra.  
 > - **Gold** entrega três produtos: indicador por município, comparação meta×resultado e evolução temporal.  
-> Em nuvem usamos o padrão **AWS S3 + Glue** (SOR/SOT/SPEC), o mesmo da disciplina de ETL.
+> Em nuvem, os datasets **BigQuery Bronze, Silver e Gold** materializam o mesmo fluxo, com particionamento, clustering e Job IDs auditáveis.
 
 *(Mostrar diagrama `diagrams/pipeline.txt` / mermaid da arquitetura.)*
 

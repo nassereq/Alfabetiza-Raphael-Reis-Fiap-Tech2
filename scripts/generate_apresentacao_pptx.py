@@ -71,7 +71,7 @@ def _footer(slide, n: int, total: int):
     tb = slide.shapes.add_textbox(Inches(0.55), Inches(7.12), Inches(12.2), Inches(0.25))
     _run(
         tb.text_frame.paragraphs[0],
-        f"Alfabetiza-Cursor · FIAP POSTECH · github.com/nassereq/Alfabetiza-Cursor · {n}/{total}",
+        f"Alfabetiza Tech 2 · Raphael Reis · FIAP POSTECH · {n}/{total}",
         10,
         False,
         MUTED,
@@ -122,8 +122,8 @@ def _load_kpis() -> dict:
             "taxa_media_ultimo": 63.17,
             "n_municipios_ultimo": 5516,
             "taxa_media_por_ano": {"2023": 60.47, "2024": 63.17},
-            "meta_pct_ultimo": 62.0,
-            "gap_meta_ultimo": 1.17,
+            "meta_pct_ultimo": 59.9,
+            "gap_meta_ultimo": 3.27,
             "delta_pp_vs_primeiro_ano": 2.7,
         },
         "uf": {
@@ -170,7 +170,7 @@ def build() -> Path:
     p = tf.add_paragraph()
     _run(p, "Dados públicos → evidência para gestão educacional até 2030", 14, False, WHITE)
     p = tf.add_paragraph()
-    _run(p, "github.com/nassereq/Alfabetiza-Cursor", 13, False, WHITE)
+    _run(p, "Raphael Reis · POSTECH / FIAP", 13, False, WHITE)
     _notes(s, "Abertura: apresentar o projeto como engenharia de dados a serviço da política pública de alfabetização.")
     slides.append(s)
 
@@ -198,7 +198,7 @@ def build() -> Path:
     s = prs.slides.add_slide(blank)
     _bg(s)
     _header(s, "Contexto e problema", "Compromisso Nacional Criança Alfabetizada")
-    _card(s, 0.5, 1.4, 6.0, 5.2, "Contexto", "Ponto de corte Saeb: 743\nIndicador = % alfabetizados\nMeta nacional: 100% até 2030\nFonte: Base dos Dados / Inep\nFoco: 2º ano do EF", TEAL)
+    _card(s, 0.5, 1.4, 6.0, 5.2, "Contexto", "Ponto de corte Saeb: 743\nIndicador = % alfabetizados\nAspiração: universalização até 2030\nMetas operacionais: fonte oficial\nFoco: 2º ano do EF", TEAL)
     _card(s, 6.8, 1.4, 6.0, 5.2, "Problema", "Dados fragmentados\n(metas × território × indicador)\n\nSem pipeline integrada,\na gestão não prioriza\nonde agir com evidência.", ACCENT)
     _notes(s, "Bloco 1 do roteiro (~45s): meta 2030, corte 743, fragmentação dos dados.")
     slides.append(s)
@@ -209,10 +209,10 @@ def build() -> Path:
     _header(s, "Ferramentas", "Stack alinhada às aulas POSTECH")
     tools = [
         ("Python / Pandas / Parquet", "Medalhão local"),
-        ("Base dos Dados + BigQuery", "Origem + evidência GCP"),
+        ("Base dos Dados + BigQuery", "Origem + medalhão GCP"),
         ("Kafka / file-sink", "Streaming do indicador"),
         ("MySQL", "Dimensões relacionais"),
-        ("AWS Glue (template)", "Deploy aula ETL"),
+        ("BigQuery datasets", "Bronze / Silver / Gold"),
         ("GitHub + PRs", "Evolução auditável"),
         ("Qualidade + FinOps", "Validate + custo"),
         ("Reports executivos", "KPI + preview Gold"),
@@ -251,7 +251,7 @@ def build() -> Path:
             arr.fill.solid()
             arr.fill.fore_color.rgb = ACCENT
             arr.line.fill.background()
-    _notes(s, "Bloco 2 (~90s): explicar híbrido e as três camadas; citar GCP + template AWS.")
+    _notes(s, "Bloco 2 (~90s): explicar o híbrido e a medalhão implementada no GCP BigQuery.")
     slides.append(s)
 
     # 6 resultados Brasil + chart
@@ -282,10 +282,10 @@ def build() -> Path:
         f"Último ano: {br.get('ultimo_ano', 2024)}\n"
         f"Taxa: {br.get('taxa_media_ultimo', 63.17)}%\n"
         f"Municípios: {br.get('n_municipios_ultimo', 5516)}\n"
-        f"Meta ref.: {br.get('meta_pct_ultimo', 62)}%\n"
-        f"Gap: {br.get('gap_meta_ultimo', 1.17)} p.p.\n"
+        f"Meta ref.: {br.get('meta_pct_ultimo', 59.9)}%\n"
+        f"Gap: {br.get('gap_meta_ultimo', 3.27)} p.p.\n"
         f"Δ vs 1º ano: {br.get('delta_pp_vs_primeiro_ano', 2.7)} p.p.\n\n"
-        "Avanço real, mas longe\nde 100% em 2030.",
+        "Avanço real; metas seguem\na trajetória oficial publicada.",
         TEAL,
     )
     _notes(s, "Mostrar o gráfico: evolução nacional. Enfatizar que Gold transforma dado em prioridade.")
@@ -331,8 +331,8 @@ def build() -> Path:
     _bg(s)
     _header(s, "Qualidade, FinOps e nuvem")
     _card(s, 0.5, 1.4, 4.0, 5.2, "Qualidade", "Duplicidade · nulos · FKs\nConsistência meta×indicador\nquality.passed = true\nSnapshot em reports/", TEAL)
-    _card(s, 4.7, 1.4, 4.0, 5.2, "FinOps", "Parquet particionado\nCompute sob demanda\nBQ ~0,7 MB / job\nAWS Glue sob demanda\nDev local barato", ACCENT)
-    _card(s, 8.9, 1.4, 4.0, 5.2, "Cloud", "GCP BigQuery (job_id)\nTemplate AWS Glue\nreports/cloud_evidence/\nRelatório executivo\nautomático", NAVY)
+    _card(s, 4.7, 1.4, 4.0, 5.2, "FinOps", "Parquet particionado\nPartição + clustering BQ\nLimite de bytes por job\nCompute serverless\nAmostra oficial local", ACCENT)
+    _card(s, 8.9, 1.4, 4.0, 5.2, "Cloud", "GCP BigQuery\nBronze / Silver / Gold\nJob IDs versionados\nDados oficiais completos\nRelatório automático", NAVY)
     slides.append(s)
 
     # 9 IA + otimizações
@@ -356,7 +356,7 @@ def build() -> Path:
         6.0,
         5.2,
         "Próximas otimizações",
-        "Microdados reais (alunos)\nNomes IBGE oficiais\nMetas oficiais por ente\nOrquestração (Airflow/SF)\nGlue/S3 em produção\nAlertas de qualidade",
+        "Agendamento BigQuery\nAlertas automáticos\nRegressão de volume\nPolíticas IAM por camada\nCatálogo de dados\nDashboard executivo",
         ACCENT,
     )
     _notes(s, "Bloco IA (~45s): não entrar em hiperparâmetros; frisar que a engenharia entrega o ativo.")
@@ -369,7 +369,7 @@ def build() -> Path:
     _bullets(
         s,
         [
-            "Repo: https://github.com/nassereq/Alfabetiza-Cursor",
+            "Repo: inserir URL do novo repositório de Raphael Reis",
             "Pipeline: python -m pipelines.run_pipeline --fonte raw --with-streaming",
             "Relatório: reports/executivo/RELATORIO_EXECUTIVO.md",
             "Preview Gold: reports/gold_preview/",
@@ -408,7 +408,7 @@ def build() -> Path:
     t2 = s.shapes.add_textbox(Inches(0.8), Inches(3.7), Inches(11.7), Inches(0.8))
     p2 = t2.text_frame.paragraphs[0]
     p2.alignment = PP_ALIGN.CENTER
-    _run(p2, "Perguntas? · github.com/nassereq/Alfabetiza-Cursor", 16, False, RGBColor(0xC8, 0xE6, 0xE2))
+    _run(p2, "Perguntas? · Raphael Reis · POSTECH / FIAP", 16, False, RGBColor(0xC8, 0xE6, 0xE2))
     slides.append(s)
 
     total = len(slides)

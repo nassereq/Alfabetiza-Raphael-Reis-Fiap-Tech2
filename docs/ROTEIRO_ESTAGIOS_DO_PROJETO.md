@@ -20,8 +20,8 @@ Organize o trabalho em estágios. Não pule a ordem na primeira vez.
 | 5 | Material didático e roteiro de vídeo | Feito |
 | 6 | Git com branches / merges estilo PR | Feito (local) |
 | 7 | Trocar amostras pela Base dos Dados real | **Feito** (municipio/uf + pipeline `--fonte raw`) |
-| 8 | Evidência de cloud (AWS/GCP/Azure) | **Feito** (GCP BigQuery + job_id) |
-| 9 | Publicar GitHub com PRs reais | **Feito** (https://github.com/nassereq/Alfabetiza-Cursor) |
+| 8 | Implementação cloud (GCP) | **Código pronto; deploy e evidência final pendentes** |
+| 9 | Publicar GitHub com PRs reais | **Pendente no novo repositório** |
 | 10 | Vídeo executivo + entrega no AVA | **A fazer** |
 
 - **Estágios 1–6:** como o projeto foi criado (para replicar no futuro).  
@@ -276,8 +276,9 @@ Histórico Git **visível na internet**, com Pull Requests.
 - [x] Pelo menos 1–2 PRs mergeados com descrição
 - [x] Commits mostram evolução (bronze → silver → gold → docs)
 
-Repo: https://github.com/nassereq/Alfabetiza-Cursor  
-PR mergeado: https://github.com/nassereq/Alfabetiza-Cursor/pull/1
+Repo: inserir a URL do novo repositório de Raphael Reis
+
+PR: abrir a branch desta adequação contra `main`
 
 ---
 
@@ -306,7 +307,7 @@ Faça nesta sequência (com calma):
 
 1. ~~**Estágio 7** — Project ID Google + extrair `municipio`/`uf`~~ **feito**
 2. ~~Mapear colunas / adaptar Bronze/Silver~~ **feito** (`--fonte raw`)
-3. ~~**Estágio 9** — publicar GitHub~~ **feito** (https://github.com/nassereq/Alfabetiza-Cursor)
+3. **Estágio 9** — publicar o novo repositório e integrar por Pull Request
 4. ~~**Estágio 8** — evidência mínima de cloud~~ **feito** (GCP BigQuery)
 5. **Estágio 10** — vídeo + AVA
 6. Opcional: extrair tabela `alunos` (com `limit=`) e enriquecer nomes IBGE

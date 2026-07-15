@@ -52,9 +52,10 @@ def write_bronze(df: pd.DataFrame, entidade: str, fonte: str) -> Path:
     out["_entidade"] = entidade
     out["_modo"] = "batch"
 
-    dest_dir = BRONZE / entidade / f"dt={ts.strftime('%Y-%m-%d')}"
-    if dest_dir.exists():
-        shutil.rmtree(dest_dir)
+    # Cada execução recebe um run_id próprio. Assim duas cargas no mesmo dia
+    # não apagam a Bronze anterior e o histórico bruto permanece auditável.
+    run_id = ts.strftime("%Y%m%dT%H%M%S%fZ")
+    dest_dir = BRONZE / entidade / f"dt={ts.strftime('%Y-%m-%d')}" / f"run_id={run_id}"
     dest_dir.mkdir(parents=True, exist_ok=True)
     path = dest_dir / "part-000.parquet"
     out.to_parquet(path, index=False)

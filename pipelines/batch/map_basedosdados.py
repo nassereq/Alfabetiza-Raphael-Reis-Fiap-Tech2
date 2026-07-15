@@ -1,15 +1,4 @@
-"""Mapeia CSVs brutos da Base dos Dados → entidades da pipeline.
-
-Fonte: br_inep_avaliacao_alfabetizacao (municipio / uf)
-Saída: data/raw/{uf,municipio,indicador_municipio,meta_*,alunos}.csv
-
-Regras:
-- serie = 2 (2º ano do EF — foco do Compromisso Nacional)
-- rede = 5 (agregado mais completo na publicação BD; cobre ~5,5k municípios)
-- taxa_alfabetizacao → pct_alfabetizados (Indicador Criança Alfabetizada)
-- metas: trajetória didática até 100% em 2030 (as tabelas BD não trazem meta)
-- alunos: microdados sintéticos alinhados à taxa real (tabela alunos fica para depois)
-"""
+"""Mapeia as entidades oficiais da Base dos Dados para o contrato da pipeline."""
 from __future__ import annotations
 
 import argparse
@@ -17,231 +6,190 @@ import json
 import logging
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from pipelines.config import PONTO_CORTE_ALFABETIZACAO, RAW
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)-8s | %(message)s",
-)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)-8s | %(message)s")
 log = logging.getLogger("map_bd")
 
-# Códigos IBGE de UF (mesma base do gerador de amostras)
-UF_IBGE = [
-    ("11", "RO"), ("12", "AC"), ("13", "AM"), ("14", "RR"), ("15", "PA"),
-    ("16", "AP"), ("17", "TO"), ("21", "MA"), ("22", "PI"), ("23", "CE"),
-    ("24", "RN"), ("25", "PB"), ("26", "PE"), ("27", "AL"), ("28", "SE"),
-    ("29", "BA"), ("31", "MG"), ("32", "ES"), ("33", "RJ"), ("35", "SP"),
-    ("41", "PR"), ("42", "SC"), ("43", "RS"), ("50", "MS"), ("51", "MT"),
-    ("52", "GO"), ("53", "DF"),
-]
-SIGLA_TO_ID = {s: i for i, s in UF_IBGE}
-ID_TO_SIGLA = {i: s for i, s in UF_IBGE}
-NOME_UF = {s: s for _, s in UF_IBGE}
-
-# Trajetória de meta nacional (Compromisso → 100% em 2030).
-# Valores ilustrativos alinhados ao enunciado; não vêm das tabelas municipio/uf da BD.
-METAS_NACIONAIS = {
-    2023: 56.0,
-    2024: 62.0,
-    2025: 70.0,
-    2026: 78.0,
-    2027: 86.0,
-    2028: 92.0,
-    2029: 96.0,
-    2030: 100.0,
-}
-
-SERIE_FOCO = 2
-REDE_PADRAO = 5
-RNG = np.random.default_rng(42)
+META_YEARS = range(2024, 2031)
 
 
-def _filter_slice(df: pd.DataFrame) -> pd.DataFrame:
-    out = df[(df["serie"] == SERIE_FOCO) & (df["rede"] == REDE_PADRAO)].copy()
-    if out.empty:
-        raise ValueError(
-            f"Nenhuma linha com serie={SERIE_FOCO} e rede={REDE_PADRAO}. "
-            "Ajuste filtros em map_basedosdados.py."
-        )
-    return out
+def _read(raw_dir: Path, name: str, dtype=None) -> pd.DataFrame:
+    path = raw_dir / f"bd_{name}.csv"
+    if not path.exists():
+        raise FileNotFoundError(f"Ausente: {path}. Rode pipelines.batch.fetch_basedosdados")
+    return pd.read_csv(path, dtype=dtype)
 
 
-def build_uf_dim(bd_uf: pd.DataFrame) -> pd.DataFrame:
-    siglas = sorted(bd_uf["sigla_uf"].astype(str).str.upper().unique())
-    rows = []
-    for sigla in siglas:
-        id_uf = SIGLA_TO_ID.get(sigla)
-        if id_uf is None:
-            log.warning("Sigla UF desconhecida ignorada: %s", sigla)
-            continue
-        rows.append({"id_uf": id_uf, "sigla_uf": sigla, "nome_uf": NOME_UF.get(sigla, sigla)})
-    # garante UFs do IBGE mesmo se ausentes na fatia BD (ex.: DF/RR sem dado)
-    for id_uf, sigla in UF_IBGE:
-        if sigla not in {r["sigla_uf"] for r in rows}:
-            rows.append({"id_uf": id_uf, "sigla_uf": sigla, "nome_uf": sigla})
-    return pd.DataFrame(rows).drop_duplicates("id_uf").sort_values("id_uf")
+def build_dimensions(directory: pd.DataFrame, bd_mun: pd.DataFrame):
+    directory = directory.copy()
+    directory["id_municipio"] = directory["id_municipio"].astype(str).str.zfill(7)
+    directory["id_uf"] = directory["id_uf"].astype(str).str.zfill(2)
+    directory["sigla_uf"] = directory["sigla_uf"].astype(str).str.upper()
+    ids = set(bd_mun["id_municipio"].astype(str).str.zfill(7))
+    municipio = directory[directory["id_municipio"].isin(ids)][
+        ["id_municipio", "id_uf", "sigla_uf", "nome_municipio"]
+    ].drop_duplicates("id_municipio")
+    uf = directory[["id_uf", "sigla_uf", "nome_uf"]].drop_duplicates("id_uf")
+    return uf.sort_values("id_uf"), municipio.sort_values("id_municipio")
 
 
-def build_municipio_dim(bd_mun: pd.DataFrame) -> pd.DataFrame:
-    m = bd_mun.copy()
-    m["id_municipio"] = m["id_municipio"].astype(str).str.zfill(7)
-    m["id_uf"] = m["id_municipio"].str[:2]
-    m["sigla_uf"] = m["id_uf"].map(ID_TO_SIGLA)
-    m = m.dropna(subset=["sigla_uf"])
-    dim = (
-        m.groupby("id_municipio", as_index=False)
-        .agg(id_uf=("id_uf", "first"), sigla_uf=("sigla_uf", "first"))
-    )
-    dim["nome_municipio"] = "Mun_" + dim["id_municipio"]
-    return dim[["id_municipio", "id_uf", "sigla_uf", "nome_municipio"]]
-
-
-def build_indicador(bd_mun: pd.DataFrame, mun_dim: pd.DataFrame) -> pd.DataFrame:
+def build_indicador(bd_mun: pd.DataFrame, municipio: pd.DataFrame) -> pd.DataFrame:
     ind = bd_mun.copy()
     ind["id_municipio"] = ind["id_municipio"].astype(str).str.zfill(7)
-    ind = ind.merge(mun_dim, on="id_municipio", how="inner")
+    ind = ind.merge(municipio, on="id_municipio", how="inner")
     ind["pct_alfabetizados"] = pd.to_numeric(ind["taxa_alfabetizacao"], errors="coerce")
     ind["ponto_corte"] = PONTO_CORTE_ALFABETIZACAO
     ind["n_avaliados"] = pd.NA
-    ind["serie"] = ind["serie"].astype(int)
-    ind["rede"] = ind["rede"].astype(int)
-    ind["media_portugues"] = pd.to_numeric(ind["media_portugues"], errors="coerce")
-    out = ind[
-        [
-            "ano",
-            "id_municipio",
-            "id_uf",
-            "sigla_uf",
-            "nome_municipio",
-            "pct_alfabetizados",
-            "ponto_corte",
-            "n_avaliados",
-            "serie",
-            "rede",
-            "media_portugues",
-        ]
-    ].dropna(subset=["pct_alfabetizados"])
-    return out.drop_duplicates(["ano", "id_municipio"])
-
-
-def build_metas(
-    anos: list[int], mun_dim: pd.DataFrame, uf_dim: pd.DataFrame
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    meta_brasil = pd.DataFrame(
-        [
-            {
-                "ano": ano,
-                "meta_pct": METAS_NACIONAIS.get(ano, 100.0),
-                "ponto_corte": PONTO_CORTE_ALFABETIZACAO,
-            }
-            for ano in sorted(set(anos) | {2030})
-        ]
+    columns = [
+        "ano", "id_municipio", "id_uf", "sigla_uf", "nome_municipio",
+        "pct_alfabetizados", "ponto_corte", "n_avaliados", "serie", "rede",
+        "media_portugues",
+    ]
+    return ind[columns].dropna(subset=["pct_alfabetizados"]).drop_duplicates(
+        ["ano", "id_municipio"]
     )
-    meta_uf_rows = []
-    for ano in anos:
-        base = METAS_NACIONAIS.get(ano, 100.0)
-        for _, u in uf_dim.iterrows():
-            meta_uf_rows.append(
-                {
-                    "ano": ano,
-                    "id_uf": u["id_uf"],
-                    "sigla_uf": u["sigla_uf"],
-                    "meta_pct": base,
-                }
-            )
-    meta_uf = pd.DataFrame(meta_uf_rows)
-    meta_mun_rows = []
-    for ano in anos:
-        base = METAS_NACIONAIS.get(ano, 100.0)
-        for _, m in mun_dim.iterrows():
-            meta_mun_rows.append(
-                {
-                    "ano": ano,
-                    "id_municipio": m["id_municipio"],
-                    "id_uf": m["id_uf"],
-                    "sigla_uf": m["sigla_uf"],
-                    "meta_pct": base,
-                }
-            )
-    meta_mun = pd.DataFrame(meta_mun_rows)
-    return meta_brasil, meta_uf, meta_mun
 
 
-def build_alunos_sinteticos(ind: pd.DataFrame, n_por_mun: int = 8) -> pd.DataFrame:
-    """Microdados didáticos: amostra por município alinhada à taxa real."""
+def _unpivot_meta(df: pd.DataFrame, id_columns: list[str]) -> pd.DataFrame:
     rows = []
-    aid = 1
-    # limita volume: até 400 municípios × anos (FinOps / demo local)
-    base = ind.sort_values(["ano", "id_municipio"]).groupby("ano", group_keys=False).head(200)
-    for _, r in base.iterrows():
-        p = float(r["pct_alfabetizados"]) / 100.0
-        for _ in range(n_por_mun):
-            score = float(RNG.normal(780 if RNG.random() < p else 700, 35))
-            rows.append(
+    for row in df.to_dict(orient="records"):
+        for ano in META_YEARS:
+            value = row.get(f"meta_alfabetizacao_{ano}")
+            if pd.isna(value):
+                continue
+            item = {c: row[c] for c in id_columns}
+            item.update(
                 {
-                    "id_aluno": aid,
-                    "ano": int(r["ano"]),
-                    "id_municipio": r["id_municipio"],
-                    "id_uf": r["id_uf"],
-                    "sigla_uf": r["sigla_uf"],
-                    "proficiencia_saeb": round(score, 1),
-                    "alfabetizado": int(score >= PONTO_CORTE_ALFABETIZACAO),
+                    "ano": ano,
+                    "meta_pct": float(value),
+                    "ano_referencia_trajetoria": int(row["ano"]),
+                    "fonte_meta": "Base dos Dados / CNCA",
                 }
             )
-            aid += 1
+            rows.append(item)
     return pd.DataFrame(rows)
+
+
+def build_metas(raw_dir: Path, municipio: pd.DataFrame, uf: pd.DataFrame):
+    br_wide = _read(raw_dir, "meta_alfabetizacao_brasil")
+    uf_wide = _read(raw_dir, "meta_alfabetizacao_uf")
+    mun_wide = _read(raw_dir, "meta_alfabetizacao_municipio", dtype={"id_municipio": str})
+
+    meta_br = _unpivot_meta(br_wide, [])
+    meta_br["ponto_corte"] = PONTO_CORTE_ALFABETIZACAO
+
+    meta_uf_oficial = _unpivot_meta(uf_wide, ["sigla_uf"])
+    meta_uf_oficial["sigla_uf"] = meta_uf_oficial["sigla_uf"].str.upper()
+    meta_uf_oficial = meta_uf_oficial.merge(
+        uf[["id_uf", "sigla_uf"]], on="sigla_uf", how="inner"
+    )
+    # Cobertura hierárquica explícita: UF -> Brasil quando a fonte não publica
+    # meta para uma UF/ano. A proveniência distingue o fallback.
+    uf_grid = uf[["id_uf", "sigla_uf"]].merge(
+        pd.DataFrame({"ano": list(META_YEARS)}), how="cross"
+    )
+    meta_uf = uf_grid.merge(
+        meta_uf_oficial[["ano", "id_uf", "meta_pct"]],
+        on=["ano", "id_uf"],
+        how="left",
+    ).merge(
+        meta_br[["ano", "meta_pct"]].rename(columns={"meta_pct": "meta_pct_brasil"}),
+        on="ano",
+        how="left",
+    )
+    meta_uf["nivel_meta"] = "uf"
+    missing_uf = meta_uf["meta_pct"].isna()
+    meta_uf.loc[missing_uf, "meta_pct"] = meta_uf.loc[missing_uf, "meta_pct_brasil"]
+    meta_uf.loc[missing_uf, "nivel_meta"] = "brasil_fallback"
+    meta_uf["ano_referencia_trajetoria"] = 2023
+    meta_uf["fonte_meta"] = "Base dos Dados / CNCA"
+    meta_uf = meta_uf.drop(columns=["meta_pct_brasil"])
+
+    mun_wide["id_municipio"] = mun_wide["id_municipio"].astype(str).str.zfill(7)
+    meta_mun_oficial = _unpivot_meta(mun_wide, ["id_municipio"])
+    meta_mun_oficial = meta_mun_oficial.merge(
+        municipio[["id_municipio", "id_uf", "sigla_uf"]],
+        on="id_municipio",
+        how="inner",
+    )
+    mun_grid = municipio[["id_municipio", "id_uf", "sigla_uf"]].merge(
+        pd.DataFrame({"ano": list(META_YEARS)}), how="cross"
+    )
+    meta_mun = mun_grid.merge(
+        meta_mun_oficial[["ano", "id_municipio", "meta_pct"]],
+        on=["ano", "id_municipio"],
+        how="left",
+    ).merge(
+        meta_uf[["ano", "id_uf", "meta_pct"]].rename(columns={"meta_pct": "meta_pct_uf"}),
+        on=["ano", "id_uf"],
+        how="left",
+    )
+    meta_mun["nivel_meta"] = "municipio"
+    missing_mun = meta_mun["meta_pct"].isna()
+    meta_mun.loc[missing_mun, "meta_pct"] = meta_mun.loc[missing_mun, "meta_pct_uf"]
+    meta_mun.loc[missing_mun, "nivel_meta"] = "uf_fallback"
+    meta_mun["ano_referencia_trajetoria"] = 2023
+    meta_mun["fonte_meta"] = "Base dos Dados / CNCA"
+    meta_mun = meta_mun.drop(columns=["meta_pct_uf"])
+    return meta_br, meta_uf, meta_mun
+
+
+def build_alunos(raw_dir: Path, municipio: pd.DataFrame) -> pd.DataFrame:
+    alunos = _read(
+        raw_dir,
+        "alunos",
+        dtype={"id_aluno": str, "id_escola": str, "id_municipio": str},
+    )
+    alunos["id_municipio"] = alunos["id_municipio"].str.zfill(7)
+    alunos = alunos.rename(columns={"proficiencia": "proficiencia_saeb"})
+    alunos = alunos.merge(
+        municipio[["id_municipio", "id_uf", "sigla_uf"]],
+        on="id_municipio",
+        how="inner",
+    )
+    columns = [
+        "id_aluno", "id_escola", "ano", "id_municipio", "id_uf", "sigla_uf",
+        "serie", "rede", "presenca", "alfabetizado", "proficiencia_saeb", "peso_aluno",
+    ]
+    return alunos[columns].drop_duplicates(["ano", "id_aluno"])
 
 
 def run(raw_dir: Path | None = None) -> dict:
     raw_dir = raw_dir or RAW
-    mun_path = raw_dir / "bd_municipio.csv"
-    uf_path = raw_dir / "bd_uf.csv"
-    if not mun_path.exists() or not uf_path.exists():
-        raise FileNotFoundError(
-            f"Espere {mun_path.name} e {uf_path.name} em {raw_dir}. "
-            "Rode: python scripts/extract_basedosdados_municipio_uf.py"
-        )
-
-    bd_mun = _filter_slice(pd.read_csv(mun_path))
-    bd_uf = _filter_slice(pd.read_csv(uf_path))
-    log.info("Fatia BD municipio: %s linhas | uf: %s linhas", len(bd_mun), len(bd_uf))
-
-    uf_dim = build_uf_dim(bd_uf)
-    mun_dim = build_municipio_dim(bd_mun)
-    ind = build_indicador(bd_mun, mun_dim)
-    anos = sorted(ind["ano"].astype(int).unique())
-    meta_br, meta_uf, meta_mun = build_metas(anos, mun_dim, uf_dim)
-    alunos = build_alunos_sinteticos(ind)
+    bd_mun = _read(raw_dir, "municipio", dtype={"id_municipio": str})
+    directory = _read(raw_dir, "diretorio_municipio", dtype={"id_municipio": str, "id_uf": str})
+    uf, municipio = build_dimensions(directory, bd_mun)
+    indicador = build_indicador(bd_mun, municipio)
+    meta_br, meta_uf, meta_mun = build_metas(raw_dir, municipio, uf)
+    alunos = build_alunos(raw_dir, municipio)
 
     outputs = {
-        "uf": uf_dim,
-        "municipio": mun_dim,
-        "indicador_municipio": ind,
+        "uf": uf,
+        "municipio": municipio,
         "meta_brasil": meta_br,
         "meta_uf": meta_uf,
         "meta_municipio": meta_mun,
         "alunos": alunos,
+        "indicador_municipio": indicador,
     }
-    raw_dir.mkdir(parents=True, exist_ok=True)
     for name, df in outputs.items():
-        path = raw_dir / f"{name}.csv"
-        df.to_csv(path, index=False)
-        log.info("Escrito %s (%s linhas)", path.name, len(df))
+        df.to_csv(raw_dir / f"{name}.csv", index=False)
+        log.info("%s: %s linhas oficiais", name, len(df))
 
     manifest = {
         "fonte": "basedosdados:br_inep_avaliacao_alfabetizacao",
-        "filtros": {"serie": SERIE_FOCO, "rede": REDE_PADRAO},
-        "mapeamento": {
-            "taxa_alfabetizacao": "pct_alfabetizados",
-            "metas": "derivadas_compromisso_2030",
-            "alunos": "sinteticos_alinhados_taxa",
+        "entidades": {name: int(len(df)) for name, df in outputs.items()},
+        "anos_indicador": sorted(map(int, indicador["ano"].unique())),
+        "anos_meta": list(META_YEARS),
+        "proveniencia": {
+            "uf_municipio_indicador": "tabelas municipio/uf + diretório BD",
+            "metas": "meta_alfabetizacao_brasil/uf/municipio",
+            "alunos": "amostra determinística de registros da tabela alunos",
         },
-        "anos": [int(a) for a in anos],
-        "n_municipios": int(mun_dim["id_municipio"].nunique()),
-        "arquivos_brutos": ["bd_municipio.csv", "bd_uf.csv"],
+        "dados_sinteticos": False,
     }
     (raw_dir / "manifest_basedosdados.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -250,10 +198,10 @@ def run(raw_dir: Path | None = None) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Mapeia BD → entidades da pipeline")
+    parser = argparse.ArgumentParser(description="Mapeia dados oficiais para o contrato local")
     parser.add_argument("--raw", type=Path, default=RAW)
     args = parser.parse_args()
-    run(raw_dir=args.raw)
+    print(json.dumps(run(args.raw), ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":

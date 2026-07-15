@@ -1,66 +1,49 @@
-# Infra cloud — GCP (evidência) + AWS (template aula)
+# Infraestrutura cloud — GCP BigQuery
 
-## Estratégia
+## Recursos
 
-| Camada | Provedor | Papel |
-|--------|----------|-------|
-| Origem / billing | **GCP BigQuery** | Dados públicos Base dos Dados; job real com `job_id` |
-| Medalhão (dev) | Local Parquet | Bronze → Silver → Gold sem custo |
-| Medalhão (aula ETL) | **AWS** S3 SOR/SOT/SPEC + Glue | Template pronto para deploy |
+O deploy cria três datasets no projeto informado:
 
-## GCP — evidência de execução
+| Dataset | Função |
+|---|---|
+| `<prefix>_bronze` | cópia bruta, metadados e histórico de origem |
+| `<prefix>_silver` | dimensões, limpeza, metas normalizadas e integração |
+| `<prefix>_gold` | indicador, comparativos e evolução temporal |
+
+As tabelas de grande volume são particionadas por ano e clusterizadas por
+município, UF ou rede. Todos os recursos recebem labels de projeto e camada.
+
+## Deploy seguro
 
 ```powershell
-python -m pipelines.cloud.evidence_bigquery
+$env:BD_BILLING_PROJECT_ID="seu-projeto-gcp"
+
+# Valida e estima somente leituras das fontes; não cria recursos.
+python -m pipelines.cloud.deploy_bigquery_medallion --prefix alfabetiza_tech2
+
+# Materializa após revisão.
+python -m pipelines.cloud.deploy_bigquery_medallion `
+  --prefix alfabetiza_tech2 `
+  --max-bytes-billed 5000000000 `
+  --apply
 ```
 
-| Campo | Valor (execução de referência) |
-|-------|--------------------------------|
-| Projeto | `alfabetiza-fiap-t-challenge-2` |
-| Job ID | `d3ee0480-757f-4ab4-be1f-2f1edfe66c8a` |
-| Dataset | `basedosdados.br_inep_avaliacao_alfabetizacao.municipio` |
-| Artefatos | `reports/cloud_evidence/` |
+O resultado fica em `reports/cloud_evidence/bigquery_medallion_*.json`, com
+modo, bytes processados, SQL e Job ID de cada etapa.
 
-Detalhes: [`reports/cloud_evidence/EVIDENCIA_CLOUD.md`](../reports/cloud_evidence/EVIDENCIA_CLOUD.md).
+## Permissões mínimas
 
-## AWS — buckets (espelho aula Glue)
+- BigQuery Job User no projeto de billing;
+- BigQuery Data Editor apenas nos três datasets da solução;
+- leitura nos datasets públicos da Base dos Dados.
 
-| Bucket | Camada |
-|--------|--------|
-| `<account>-alfabetiza-sor` | Bronze |
-| `<account>-alfabetiza-sot` | Silver |
-| `<account>-alfabetiza-spec` | Gold |
+Não grave chaves JSON no repositório. Prefira credenciais de usuário ou service
+account com menor privilégio.
 
-## Jobs Glue
+## Operação e alertas
 
-Ver `pipelines/batch/glue_jobs_template.py`.
-
-Parâmetros típicos:
-
-```text
---JOB_NAME alfabetiza-etl-bronze
---ENTIDADE indicador_municipio
---BUCKET_SOR <account>-alfabetiza-sor
-```
-
-## Kafka
-
-```text
-bootstrap: localhost:9092
-topic: alfabetiza.indicador.updates
-```
-
-Docker Compose opcional (quando for subir broker local):
-
-```yaml
-# docker-compose.kafka.yml (referência)
-services:
-  kafka:
-    image: bitnami/kafka:latest
-    ports: ["9092:9092"]
-```
-
-## IAM mínimo (AWS)
-
-- Glue role: `s3:GetObject/PutObject/ListBucket` nos 3 buckets  
-- CloudWatch Logs: criar grupo `/aws-glue/jobs/alfabetiza-*`
+- agendar batch diário/semanal com BigQuery Scheduled Queries ou Cloud Scheduler;
+- alertar falhas dos jobs no Cloud Logging;
+- comparar volume atual com execução anterior;
+- bloquear Gold quando a qualidade reprovar;
+- configurar budget e alerta de custo no projeto GCP.

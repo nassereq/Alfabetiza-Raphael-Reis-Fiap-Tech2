@@ -1,174 +1,223 @@
-# Tech Challenge Fase 2 — Pipeline Híbrida: Alfabetização no Brasil
+# Tech Challenge Fase 2 — Pipeline Híbrida de Alfabetização
 
-Pipeline **batch + streaming** em **arquitetura medalhão** (Bronze → Silver → Gold) para o **Indicador Criança Alfabetizada**, com qualidade de dados, FinOps e preparação para análises/IA.
+**Aluno:** Raphael Reis
 
-**Curso:** POSTECH / FIAP — AI Scientist  
-**Repositório:** https://github.com/nassereq/Alfabetiza-Cursor  
-**Bases didáticas da turma:** [Arquitetura de Big Data](https://github.com/AnaRaquelCafe/POSTECH_AI_SCIENTIST/tree/main/Fase%202/Arquitetura%20de%20Big%20Data) · [ETL Pipelines](https://github.com/AnaRaquelCafe/POSTECH_AI_SCIENTIST/tree/main/Fase%202/ETL%20Pipelines) · [Bancos relacionais](https://github.com/AnaRaquelCafe/POSTECH_AI_SCIENTIST/tree/main/Fase%202/Banco%20de%20dados%20relacionais%20para%20cientistas%20de%20dados) · [NoSQL](https://github.com/AnaRaquelCafe/POSTECH_AI_SCIENTIST/tree/main/Fase%202/NoSQL%20para%20ci%C3%AAncia%20de%20dados)
+**Curso:** POSTECH / FIAP — AI Scientist
 
----
+**Repositório de entrega:** preencher após criar o novo repositório no GitHub
 
-## Contexto do problema
+Pipeline de engenharia de dados **batch + streaming**, em arquitetura medalhão
+**Bronze → Silver → Gold**, para análise do Indicador Criança Alfabetizada.
 
-O Compromisso Nacional Criança Alfabetizada busca garantir alfabetização até o fim do 2º ano. A Pesquisa Alfabetiza Brasil (INEP, 2023) fixou o ponto de corte de **743** na escala Saeb. O **Indicador Criança Alfabetizada** mede o percentual de estudantes nesse patamar; a meta nacional é **100% até 2030**.
+## Problema de negócio
 
-Detalhes: [`docs/CONTEXTO_NEGOCIO.md`](docs/CONTEXTO_NEGOCIO.md).
+O Compromisso Nacional Criança Alfabetizada busca garantir a alfabetização até
+o final do 2º ano do ensino fundamental. A Pesquisa Alfabetiza Brasil definiu
+**743 pontos na escala Saeb** como referência para considerar uma criança
+alfabetizada. Integrar resultados, metas, território e dados de alunos permite
+acompanhar desigualdades e orientar políticas públicas.
 
-## Arquitetura
+O enunciado apresenta a aspiração de universalização até 2030. As tabelas
+oficiais atualmente publicadas na Base dos Dados trazem uma trajetória
+operacional própria — inclusive `meta_alfabetizacao_2030 = 80` em várias
+entidades. A pipeline preserva os valores oficiais e não substitui metas por
+números sintéticos no fluxo real.
 
-Ingestão híbrida → medalhão → consumo analítico. Diagrama e trade-offs: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+## Fontes e proveniência
+
+Dataset principal: `basedosdados.br_inep_avaliacao_alfabetizacao`.
+
+| Entidade exigida | Tabela oficial | Uso |
+|---|---|---|
+| UF | `uf` + diretório territorial | dimensão e resultado estadual |
+| Município | `municipio` + `br_bd_diretorios_brasil.municipio` | nomes, chaves e indicador |
+| Meta Brasil | `meta_alfabetizacao_brasil` | trajetória 2024–2030 |
+| Meta por UF | `meta_alfabetizacao_uf` | trajetória estadual |
+| Meta por município | `meta_alfabetizacao_municipio` | trajetória municipal |
+| Dados de alunos | `alunos` | proficiência, presença e alfabetização |
+
+No processamento local, alunos são uma **amostra determinística de registros
+oficiais**, com limite configurável por município. No BigQuery, a camada
+medalhão usa a tabela oficial completa. Os dados sintéticos existem somente no
+modo `sample`, destinado a testes offline.
+
+## Arquitetura e fluxo de dados
+
+```mermaid
+flowchart LR
+  subgraph Origens
+    BD[(Base dos Dados / BigQuery)]
+    EV[Eventos de atualização]
+  end
+  subgraph Ingestao[Ingestão híbrida]
+    BATCH[Batch periódico]
+    STREAM[Kafka ou file-sink]
+  end
+  subgraph Medalhao[Arquitetura Medalhão]
+    BR[Bronze append-only]
+    SI[Silver tratada e integrada]
+    GO[Gold analítica]
+  end
+  BD --> BATCH --> BR
+  EV --> STREAM --> BR
+  BR --> SI --> GO
+  GO --> BI[Dashboards]
+  GO --> ST[Análises estatísticas]
+  GO --> ML[Machine Learning]
+```
+
+1. O batch consulta as sete entidades oficiais e adiciona metadados técnicos.
+2. O streaming simula atualizações quase em tempo real e grava eventos brutos.
+3. A Bronze é append-only e preserva cada execução em um `run_id`.
+4. A Silver tipa, limpa, deduplica, valida chaves e integra indicador × meta.
+5. A qualidade bloqueia a publicação caso algum controle obrigatório falhe.
+6. A Gold produz indicador municipal, meta × resultado e evolução temporal.
+
+## Camadas
 
 | Camada | Conteúdo |
-|--------|----------|
-| **Bronze** | Raw + `_data_ingestao` / `_fonte` (batch e eventos streaming) |
-| **Silver** | Limpeza, chaves, integração indicador×meta |
-| **Gold** | Indicador municipal, meta×resultado (UF/Brasil), evolução temporal |
+|---|---|
+| Bronze | dados brutos, `_data_ingestao`, `_fonte`, `_modo`, `dt` e `run_id` |
+| Silver | tipos, nulos, deduplicação, FKs, dimensões e integração |
+| Gold | produtos prontos para BI, estatística e IA |
 
-**Cloud:** evidência real em **GCP BigQuery** (Base dos Dados) + template **AWS** S3 SOR/SOT/SPEC + Glue (padrão da aula). **Dev local:** Parquet em `data/`. **Streaming:** Kafka ou file-sink. **Dims:** MySQL (`sql/`).
+Produtos Gold:
 
-## Tecnologias
+- `indicador_alfabetizacao_municipio`;
+- `comparativo_meta_resultado_uf` e `_brasil`;
+- `evolucao_temporal_municipio`, `_uf` e `_brasil`.
 
-| Ferramenta | Uso | Justificativa |
-|------------|-----|----------------|
-| Python / Pandas / PyArrow | Pipeline local | Rápido, reproduzível, barato |
-| Parquet particionado | Lake | FinOps + performance de scan |
-| AWS Glue + S3 | Cloud (template aula) | Mesmo modelo da disciplina ETL |
-| GCP BigQuery | Origem + evidência cloud | Dataset público Base dos Dados; job com `job_id` |
-| Kafka | Streaming | Aula 02_Kafka |
-| MySQL | Origens relacionais | Disciplina de BD |
-| JSON eventos tipados | NoSQL-like | Padrão DynamoDB Streams da aula Big Data |
+## Tecnologias e justificativas
 
-## Como reproduzir (local)
+| Tecnologia | Papel | Justificativa |
+|---|---|---|
+| Python, Pandas e PyArrow | pipeline local | reprodutibilidade e baixo custo |
+| Parquet particionado | lake local | compressão e menor leitura |
+| GCP BigQuery | medalhão cloud | integração direta com a Base dos Dados |
+| Kafka / file-sink | streaming | desacoplamento e demonstração offline |
+| JSON | eventos | formato interoperável e auditável |
+| MySQL | modelo relacional complementar | exercício de dimensões e chaves |
 
-```bash
+## Decisões arquiteturais e trade-offs
+
+| Decisão | Benefício | Custo/limitação |
+|---|---|---|
+| Batch para histórico | simples e econômico | menor frescor |
+| Streaming para atualizações | baixa latência | maior complexidade operacional |
+| Parquet/Data Lake local | barato e portátil | menos recursos SQL ad-hoc |
+| BigQuery na cloud | serverless, escalável e próximo da fonte | custo por bytes lidos |
+| Amostra oficial de alunos no local | reduz download e memória | não representa o volume integral |
+| Alunos completos no cloud | fidelidade analítica | maior armazenamento/processamento |
+
+## Execução local
+
+```powershell
 python -m venv .venv
-# Windows:
 .venv\Scripts\activate
 pip install -r requirements.txt
+```
 
-# Pipeline com amostras sintéticas (offline)
-python -m pipelines.run_pipeline --with-streaming
+### Demonstração offline
 
-# Health check
+```powershell
+python -m pipelines.run_pipeline --fonte sample --with-streaming
 python -m pipelines.monitor_health
 ```
 
-### Base dos Dados (dados reais)
+### Fluxo real — Base dos Dados
 
-Dataset: [`br_inep_avaliacao_alfabetizacao`](https://basedosdados.org/dataset/073a39d4-89cf-4068-b1e8-34ed0d9c0b72) — tabelas `municipio` e `uf`.
+Configure um projeto GCP com BigQuery habilitado e autenticação da Base dos
+Dados. O limite local de alunos pode ser aumentado conforme a memória disponível.
 
-Requer Project ID GCP com BigQuery ([guia de acesso](https://basedosdados.org/docs/access_data_bq)). O projeto usado no desenvolvimento: `alfabetiza-fiap-t-challenge-2` (ou `BD_BILLING_PROJECT_ID`).
-
-```bash
-# Extrai brutos + mapeia para entidades da pipeline em data/raw/
-python -m pipelines.batch.fetch_basedosdados
-
-# Ou só mapeia se bd_municipio.csv / bd_uf.csv já existirem
-python -m pipelines.batch.map_basedosdados
-
-# Pipeline com dados reais
+```powershell
+$env:BD_BILLING_PROJECT_ID="seu-projeto-gcp"
+python -m pipelines.batch.fetch_basedosdados --alunos-por-municipio 5
 python -m pipelines.run_pipeline --fonte raw --with-streaming
+python -m pipelines.monitor_health
 ```
 
-Mapeamento principal: `taxa_alfabetizacao` → `pct_alfabetizados` (filtro `serie=2`, `rede=5`). Metas seguem trajetória didática até 100% em 2030 (as tabelas BD não trazem coluna de meta).
+## Implementação cloud — GCP BigQuery
 
-Saídas:
+O script abaixo cria datasets separados e materializa a pipeline completa:
 
-- `data/bronze/`, `data/silver/`, `data/gold/`  
-- Relatórios em `logs/`  
-- CSVs Gold prontos para Excel/Power BI  
+- `<prefix>_bronze`;
+- `<prefix>_silver`;
+- `<prefix>_gold`.
 
-### Streaming Kafka (opcional)
+O modo padrão é seguro e apenas prepara/valida o plano. `--apply` cria ou
+atualiza recursos no projeto informado e registra Job IDs em
+`reports/cloud_evidence/`.
 
-```bash
-pip install kafka-python
-python -m pipelines.streaming.producer_eventos --kafka --n 10
-python -m pipelines.streaming.consumer_eventos
+```powershell
+$env:BD_BILLING_PROJECT_ID="seu-projeto-gcp"
+python -m pipelines.cloud.deploy_bigquery_medallion --prefix alfabetiza_tech2
+
+# Após revisar projeto e estimativa:
+python -m pipelines.cloud.deploy_bigquery_medallion `
+  --prefix alfabetiza_tech2 `
+  --max-bytes-billed 5000000000 `
+  --apply
 ```
 
-### MySQL
+Detalhes operacionais: [`infra/README.md`](infra/README.md).
 
-Execute [`sql/01_dimensoes_mysql.sql`](sql/01_dimensoes_mysql.sql) no DBeaver e carregue CSVs de `data/sample/`.
+## Qualidade e governança
 
-## Qualidade de dados
+`python -m quality.validate` verifica:
 
-`python -m quality.validate` — duplicidade, nulos, FKs, consistência entre tabelas. Ver [`docs/DICIONARIO_DADOS.md`](docs/DICIONARIO_DADOS.md).
+- duplicidade em chaves naturais;
+- valores ausentes em campos obrigatórios;
+- município → UF, indicador → município e aluno → município;
+- cobertura de meta oficial por ano e município;
+- consistência da integração Silver.
+
+Uma reprovação encerra a execução antes da Gold. O dicionário e a proveniência
+estão em [`docs/DICIONARIO_DADOS.md`](docs/DICIONARIO_DADOS.md).
 
 ## Monitoramento e FinOps
 
-[`docs/FINOPS_E_MONITORAMENTO.md`](docs/FINOPS_E_MONITORAMENTO.md) — práticas de custo, estimativa mensal e sinais de observabilidade.
+O health check lê latência, volume, qualidade e presença das tabelas Gold.
+Relatórios de execução ficam em `logs/`.
 
-### Evidência cloud (GCP)
+Práticas de redução de custo:
 
-```powershell
-python -m pipelines.cloud.evidence_bigquery
-```
+- Parquet e particionamento por data/ano;
+- clustering BigQuery por município/UF;
+- filtros de série e rede na origem;
+- amostra determinística de alunos somente no ambiente local;
+- BigQuery serverless, sem cluster ocioso;
+- `maximum_bytes_billed` antes do deploy;
+- validação antes de materializar a Gold.
 
-Gera `reports/cloud_evidence/` com **Job ID** BigQuery. Arquitetura e trade-offs: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md). Infra: [`infra/README.md`](infra/README.md).
-
-## Relatórios
-
-Após a pipeline:
-
-- [`reports/executivo/RELATORIO_EXECUTIVO.md`](reports/executivo/RELATORIO_EXECUTIVO.md) — KPIs Brasil/UF  
-- [`reports/gold_preview/`](reports/gold_preview/) — CSVs Gold para Excel/Power BI  
-- [`reports/cloud_evidence/`](reports/cloud_evidence/) — evidência BigQuery  
-
-```powershell
-python -m pipelines.reports.generate_summary
-```
+Estimativa: as consultas de evidência processam menos de 1 MB; o deploy completo
+varia conforme a tabela de alunos. O dry-run e o limite de bytes impedem gastos
+acidentais. Mais detalhes em
+[`docs/FINOPS_E_MONITORAMENTO.md`](docs/FINOPS_E_MONITORAMENTO.md).
 
 ## Aplicação em IA
 
-A Gold habilita modelos de predição de alfabetização, análise de desigualdade e apoio a políticas territoriais — sem exigir ML nesta entrega (o enunciado pede o **potencial**).
+A Gold pode alimentar:
 
-## Estrutura do repositório
+- modelos de predição da taxa de alfabetização municipal;
+- clusters de vulnerabilidade e análise de desigualdade territorial;
+- priorização de municípios abaixo da meta;
+- avaliação de políticas públicas baseada em evidências.
 
-```text
-Alfabetiza-Cursor/
-  docs/                 # índice em docs/INDEX.md
-  notebooks/            # espelho didático medalhão
-  pipelines/batch/      # bronze / silver / gold / BD / Glue
-  pipelines/streaming/  # producer / consumer
-  pipelines/cloud/      # evidência BigQuery
-  pipelines/reports/    # relatório executivo + preview Gold
-  quality/              # validações
-  sql/                  # MySQL dimensões
-  scripts/              # PDFs, PPTX, atalhos
-  data/sample|raw|bronze|silver|gold/
-  reports/              # executivo, gold_preview, cloud_evidence
-  infra/                # notas GCP/AWS/Kafka
-  references/           # mapa das aulas POSTECH
-  diagrams/
-```
+Dados individuais devem ser usados com minimização, controle de acesso e
+finalidade educacional compatível; modelos públicos devem preferir agregações.
 
-## Git e PRs
+## Git e entrega
 
-Repositório público: https://github.com/nassereq/Alfabetiza-Cursor  
-
-O desenvolvimento usa branches `feat/*` e Pull Requests para `main`, com commits descritivos por camada (bronze → silver → gold → Base dos Dados → docs), conforme exigido no Tech Challenge.
-
-## Guias didáticos (PDF)
-
-1. **Resumo** (leitura rápida / voz): [`docs/Guia_Didatico_Tech_Challenge_Fase2_Alfabetizacao.pdf`](docs/Guia_Didatico_Tech_Challenge_Fase2_Alfabetizacao.pdf)  
-2. **Extensivo** (4 aulas POSTECH + caminho até a entrega): [`docs/Guia_Extensivo_Aulas_POSTECH_e_Tech_Challenge_Fase2.pdf`](docs/Guia_Extensivo_Aulas_POSTECH_e_Tech_Challenge_Fase2.pdf)
-
-**Roteiro por estágios** (Markdown): [`docs/ROTEIRO_ESTAGIOS_DO_PROJETO.md`](docs/ROTEIRO_ESTAGIOS_DO_PROJETO.md)  
-**Roteiro por estágios** (PDF, leitura em voz): [`docs/Roteiro_Estagios_Tech_Challenge_Fase2.pdf`](docs/Roteiro_Estagios_Tech_Challenge_Fase2.pdf)
-
-Regenerar:
-`python scripts/generate_guia_didatico_pdf.py`  
-`python scripts/generate_guia_extensivo_pdf.py`  
-`python scripts/generate_roteiro_estagios_pdf.py`
+O histórico preserva commits descritivos e branches por funcionalidade. As
+mudanças desta versão devem ser publicadas em uma nova branch e integradas por
+Pull Request ao novo repositório do aluno. Consulte
+[`docs/ACOES_PENDENTES_USUARIO.md`](docs/ACOES_PENDENTES_USUARIO.md).
 
 ## Vídeo executivo
 
-Roteiro ≤ 5 min: [`docs/ROTEIRO_VIDEO.md`](docs/ROTEIRO_VIDEO.md).  
-**Slides (PPTX):** [`docs/Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx`](docs/Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx)  
-Espelho Markdown: [`docs/APRESENTACAO_SLIDES.md`](docs/APRESENTACAO_SLIDES.md)
+O roteiro de até cinco minutos está em [`docs/ROTEIRO_VIDEO.md`](docs/ROTEIRO_VIDEO.md)
+e os slides em
+[`docs/Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx`](docs/Apresentacao_Tech_Challenge_Fase2_Alfabetiza.pptx).
+O link do vídeo deve ser inserido aqui após a gravação.
 
-Regenerar slides: `python scripts/generate_apresentacao_pptx.py`
-
-## Mapa das aulas
-
-[`references/MAPA_AULAS.md`](references/MAPA_AULAS.md)
+**Link do vídeo:** pendente.

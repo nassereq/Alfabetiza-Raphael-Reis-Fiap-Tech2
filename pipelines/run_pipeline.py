@@ -47,6 +47,10 @@ def main() -> None:
 
     silver = load_silver.run()
     quality = validate.run()
+    if not quality.get("passed"):
+        # Não publique Gold com dados reprovados. O resumo de falha já foi
+        # persistido pelo validador e o processo encerra com código não zero.
+        raise SystemExit(1)
     gold = load_gold.run()
 
     summary = {
@@ -70,8 +74,6 @@ def main() -> None:
     }
     path.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     log.info("Pipeline OK summary=%s | relatório=%s", path, reports.get("executive_md"))
-    if not quality.get("passed"):
-        raise SystemExit(1)
 
 
 if __name__ == "__main__":
